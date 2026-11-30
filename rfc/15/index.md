@@ -10,6 +10,13 @@ authors:
     affiliation: scalable minds, Germany
     role: Author
     date: "2026-11-04"
+editors:
+  - name: Virginie Uhlmann
+    orcid: 0000-0002-2859-9241
+    github: vuhlmann
+    affiliation: BioVisionCenter
+    role: Editor
+    date: "2026-11-30"
 manual_status: D3
 status_note: authors open PR
 description: snake_case naming of metadata fields
