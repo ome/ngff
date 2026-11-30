@@ -17,8 +17,8 @@ editors:
     affiliation: BioVisionCenter
     role: Editor
     date: "2026-11-30"
-manual_status: D3
-status_note: authors open PR
+manual_status: R1
+status_note: under review
 description: snake_case naming of metadata fields
 date: "2026-11-04"
 ---
@@ -202,7 +202,7 @@ A multiscale image's group metadata before and after this RFC:
 
 ## Stakeholders
 
-* Socialization: 
+* Socialization:
   * OME-Zarr Hackathon 2027
   * NGFF issue tracker since October 2025 ([#347](https://github.com/ome/ngff/issues/347))
 ## Implementation
