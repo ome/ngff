@@ -2,7 +2,12 @@
 authors:
   - name: Chris Barnes
     github: clbarnes
+    affiliation: German BioImaging e.V.
     orcid: 0000-0002-1296-7310
+  - name: Damien Goutte-Gattat
+    github: gouttegd
+    affiliation: German BioImaging e.V.
+    orcid: 0000-0002-6095-8718
 date: "2026-12-01"
 recommendation: accept
 ---
