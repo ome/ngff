@@ -8,6 +8,10 @@ authors:
     github: gouttegd
     affiliation: German BioImaging e.V.
     orcid: 0000-0002-6095-8718
+  - name: Johannes Soltwedel
+    affiliation: German BioImaging e.V.
+    orcid: 0000-0003-1273-2412
+    github: jo-mueller
 date: "2026-12-01"
 recommendation: accept
 ---
