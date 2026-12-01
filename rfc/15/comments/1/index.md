@@ -54,8 +54,8 @@ The only efficient path is to not bother debating at all and refer the decision 
 
 ## `snake_case` is the "null" decision for consistency
 
-- OME-Zarr metadata will always appear inside Zarr metadata
-- OME-Zarr implementations will always wrap Zarr implementations
+- OME-Zarr metadata will always appear inside Zarr metadata (at time of writing)
+- OME-Zarr implementations will generally wrap or work in concert with Zarr implementations
 - Therefore, true consistency for OME-Zarr requires consistency with Zarr
 - Zarr is internally consistent
 - So we should use Zarr's convention (`snake_case`)
