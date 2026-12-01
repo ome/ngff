@@ -2486,12 +2486,12 @@ that should be explored.
 
 | Date | Description | Link |
 | - | - | - |
-| 2026-06-03 | RFC assigned and published ([v0](../v0-2026-07/index.md)) | [ome/ngff#343](https://github.com/ome/ngff/pull/343) |
-| 2026-08-25 | Restructured for readability ([v1](../v1-2026-08/index.md)) | [ome/ngff#588](https://github.com/ome/ngff/pull/588) |
-| 2026-10-19 | [Comment 1](../../comments/1/index.md) (J. Nunez-Iglesias) | [ome/ngff#632](https://github.com/ome/ngff/pull/632) |
-| 2026-10-19 | [Comment 2](../../comments/2/index.md) (B. Best) | [ome/ngff#627](https://github.com/ome/ngff/pull/627) |
-| 2026-11-01 | [Comment 3](../../comments/3/index.md) (C. Bevilacqua) | [ome/ngff#647](https://github.com/ome/ngff/pull/647) |
-| 2026-11-17 | Revised in response to the first round of comments ([v2](../v2-2026-11/index.md)) | [ome/ngff#667](https://github.com/ome/ngff/pull/667) |
+| 2026-06-03 | RFC assigned and published ([v0](rfcs:rfc8:version0)) | [ome/ngff#343](https://github.com/ome/ngff/pull/343) |
+| 2026-08-25 | Restructured for readability ([v1](rfcs:rfc8:version1)) | [ome/ngff#588](https://github.com/ome/ngff/pull/588) |
+| 2026-10-19 | [Comment 1](rfcs:rfc8:comment1) (J. Nunez-Iglesias) | [ome/ngff#632](https://github.com/ome/ngff/pull/632) |
+| 2026-10-19 | [Comment 2](rfcs:rfc8:comment2) (B. Best) | [ome/ngff#627](https://github.com/ome/ngff/pull/627) |
+| 2026-11-01 | [Comment 3](rfcs:rfc8:comment3) (C. Bevilacqua) | [ome/ngff#647](https://github.com/ome/ngff/pull/647) |
+| 2026-11-17 | Revised in response to the first round of comments ([v2](rfcs:rfc8:version2)) | [ome/ngff#667](https://github.com/ome/ngff/pull/667) |
 
 ### Changes from v0 to v1
 
@@ -2502,7 +2502,7 @@ followed by the user stories and examples.
 
 ### Changes from v1 to v2
 
-v2 addresses the first round of comments, Damien Goutte-Gattat's extensibility proposal and [Comment 2](../../comments/2/index.md).
+v2 addresses the first round of comments, Damien Goutte-Gattat's extensibility proposal and [Comment 2](rfcs:rfc8:comment2).
 
 | Area | v1 | v2 |
 | - | - | - |

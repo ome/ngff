@@ -1,4 +1,5 @@
 # v0 -- RFC-8: Collections
+(rfcs:rfc8:version0)=
 
 ```{toctree}
 :hidden:
