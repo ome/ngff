@@ -92,7 +92,7 @@ For metadata in a standalone JSON file, this would be equivalent to file's key u
 If they follow a store, they are relative to the root of the store.
 
 Path steps' `type` does not describe _what_ should be found in the given location, only _how to find it_.
-The distinction between a Zarr path and the key of a stored object is important because it determines whether the reader should look for a Zarr metadata file as a suffix to the path, or read the path itself.
+The distinction between a Zarr path and the key of a stored object is important because it determines whether the reader should look for a Zarr metadata file as a suffix to the path, or use the path as a key.
 
 For example, a given Zarr node may be an array or a group;
 a given object may be a JSON document, a CSV, or a JPEG image.
