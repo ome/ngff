@@ -27,6 +27,12 @@ date: "2026-11-04"
 
 (rfcs:rfc15)=
 
+```{toctree}
+:hidden:
+:maxdepth: 1
+comments/index
+```
+
 Use `snake_case` for all multi-word keys in the OME-Zarr metadata, matching the Zarr metadata in the same document.
 
 ## Status
