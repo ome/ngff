@@ -31,6 +31,8 @@ The example is a single-cell crop from the A549 perturbation atlas of [Liu et al
 
 - [OPS Explorer](https://biohub.ai/ops-explorer) - Biohub's open-access portal for optical pooled screens, serving images as OME-Zarr. It hosts the Liu et al. atlas ([bioRxiv, 2026](https://doi.org/10.64898/2026.06.01.728087)) and the Brieflow screen below.
 
+- [CZI OPS Schema](https://github.com/chanzuckerberg/ops-schema), particularly the part about [Zarr images](https://github.com/chanzuckerberg/ops-schema/blob/main/standards%2Fops%2F0.1.0%2Fzarr-images.md) in the [OPS Data Standard](https://github.com/chanzuckerberg/ops-schema/blob/main/standards/ops/0.1.0/schema.md) creates a flavour of OME-Zarr for OPS data.
+
 - [Brieflow](https://github.com/cheeseman-lab/brieflow) - Pipeline for fixed-cell OPS analysis ([Di Bernardo et al., Nat Commun 17, 6997 (2026)](https://doi.org/10.1038/s41467-026-73643-7)). OME-Zarr is the default output format since [v1.5.1](https://github.com/cheeseman-lab/brieflow/releases/tag/v1.5.1).
 
 - [SCALLOPS](https://github.com/Genentech/scallops) - Genentech's OPS analysis library, writing images as OME-Zarr.
