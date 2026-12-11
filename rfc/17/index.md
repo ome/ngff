@@ -229,12 +229,10 @@ These largely use the URL scheme to determine the store type the URL path to det
 However, there are a number of issues with this:
 
 - Even "well-known" schemes like `s3://` are often not standardised
+- Schemes may require stacking, which is even less standardised e.g. an S3-like store with an HTTPS endpoint (url-pipeline uses `s3+https://`)
 - Carrying store configuration as query parameters requires URL encoding
-- Schemes may require stacking, e.g. an S3-like store with an HTTPS endpoint (url-pipeline uses `s3+https://`)
 - fsspec/ url-pipeline -style URL concatenation is already handled by the locator pipeline itself
 - It's more difficult to explicitly extend the set of supported stores
-
-This does not preclude the creation of an extension which allows configuration of a store (or chain of them) using any of the single-string conventions above.
 
 ## Additional considerations
 
@@ -263,7 +261,7 @@ References are not robust to mutations of the target data.
 This is a relatively minor problem for internal references, where the data owner is in control of both sides of the link;
 for remote references, this is less likely to be the case.
 
-This is not a new problem: URLs are commonly used to link pages in the World Wide Web with no guarantee that the controller of the link target will permanently maintain the resource in that form at that location.
+This is not a new problem: file system symlinks routinely get broken, and URLs commonly used to link pages in the World Wide Web provide no guarantee that the controller of the link target will permanently maintain the resource in that form at that location.
 Data owners SHOULD document if the location or state of their data is not expected to be stable.
 
 [^hf-hack]: <https://www.hdfgroup.org/2026/07/31/when-an-hdf5-file-points-outside-itself/>
