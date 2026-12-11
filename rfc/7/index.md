@@ -1,4 +1,10 @@
 ---
+authors:
+  - name: Tiago Lubiana
+    github: lubianat
+    affiliation: German BioImaging e.V.
+    role: Author
+    date: "2026-12-11"
 manual_status: D1
 status_note: under preparation
 description: Channel provenance

@@ -30,6 +30,7 @@ date: "2026-11-04"
 ```{toctree}
 :hidden:
 :maxdepth: 1
+reviews/index
 comments/index
 ```
 

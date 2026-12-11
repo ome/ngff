@@ -4,7 +4,7 @@ authors:
     github: clbarnes
     affiliation: German BioImaging e.V.
     role: Author
-    date: "2026-11-30"
+    date: "2026-12-09"
 editors:
 manual_status: D1
 description: Locator steps for remote stores
