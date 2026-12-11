@@ -131,7 +131,7 @@ For example, a trait may attach metadata to a channel by referencing its ID. An 
 
 Examples are provided in the [Extended proposal](#extended-proposal).
 
-A trait whose references cannot be resolved MUST NOT be applied.
+See [Resolution](#resolution) for how unresolvable references are handled.
 
 #### 3. Biochemical metadata
 
@@ -201,7 +201,7 @@ The mechanism for attaching channel-level metadata:
 
 - MUST uniquely identify each channel element by ID within a JSON document.
 - MUST follow the ID, name and reference conventions of RFC-8.
-- MUST be compatible with scenes and coordinate transformations. This MAY require changes to the coordinate transformations specification (e.g. disallowing transforms on discrete axes).
+- MUST NOT conflict with scenes and coordinate transformations. References from other coordinate systems resolve against the intrinsic coordinate system of the multiscale. Interactions between transformations and discrete axes are left to RFC-5 and its successors.
 - MUST NOT preclude encoding channels in a struct dtype in the future.
 - MUST support implicit unary axes (e.g. the single channel of a `[y, x]` image).
 - MUST NOT introduce breaking changes if this RFC is finalized too late in the OME-Zarr 1.0 roadmap.
@@ -227,6 +227,7 @@ Explicitly out of scope:
 - *Rendering settings*: `omero`-equivalent or richer rendering metadata is deferred to a separate RFC.
 - *Acquisition parameters*: a comprehensive treatment (the OME Model and beyond) is deferred to future work, aligned with [QUAREP-LiMi](https://quarep.org).
 - *Channel statistics schemas*: this RFC provides the mechanism to attach statistics to elements of axes (e.g. normalization per timepoint×channel), but does not define their schemas.
+- *ID collisions* when merging or concatenating images. Writers MAY use UUIDs to avoid them.
 
 ## Stakeholders
 
@@ -324,7 +325,7 @@ The [RFC-8 Coordinate System interface](../8/index.md#coordinate-system-interfac
 | `"elements"` | array of Element objects | see below | Laid out over the binding as defined below. |
 | `"intervals"` | array of Interval objects | see below | Ranges along a single axis. See [Intervals](#intervals). |
 
-A Coordinates object MUST contain exactly one of `elements` or `intervals`.
+A Coordinates object MAY contain `elements` or `intervals`, not both. Without either, its elements are implied by `referenced_axes`: they have no IDs and can only be addressed through the Coordinates object as a whole.
 
 Rules:
 
@@ -359,7 +360,7 @@ This RFC defines one: `referenced_axes`.
 
 #### How elements map onto `referenced_axes`
 
-| `referenced_axes` | Number of elements | Element `i` describes |
+| `referenced_axes` | Number of elements (when listed) | Element `i` describes |
 | - | - | - |
 | `[]` | exactly 1 | the implicit unary axis, i.e. the whole image (e.g. the single channel of a `[y, x]` image) |
 | `["c"]` | size of `c` | index `i` along `c` |
@@ -383,8 +384,7 @@ For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
 A Coordinates object MAY declare `intervals` instead of `elements`: named, contiguous ranges along one axis, such as developmental stages in a time-lapse or a region of a z-stack.
 Traits can reference intervals just like elements.
 
-A Coordinates object MUST contain exactly one of `elements` or `intervals`.
-When it contains `intervals`, `referenced_axes` MUST name exactly one axis.
+When a Coordinates object contains `intervals`, `referenced_axes` MUST name exactly one axis.
 
 ##### Interval object
 
@@ -500,7 +500,11 @@ The `i`-th value belongs to the `i`-th interval.
 }
 ```
 
-Here, `7a1c4e02` is a Coordinates object with `referenced_axes: ["c", "t"]`; with 2 channels and 3 timepoints, `./stats/mean` has shape `[2, 3]` and `mean[c, t]` is the value for that channel and timepoint.
+```json
+{"type": "coordinates", "id": "7a1c4e02", "referenced_axes": ["c", "t"]}
+```
+
+Here, `7a1c4e02` declares no elements; with 2 channels and 3 timepoints, `./stats/mean` has shape `[2, 3]` and `mean[c, t]` is the value for that channel and timepoint.
 
 A trait MAY define additional trailing dimensions for values that aren't scalar (e.g. a histogram per element).
 
@@ -509,7 +513,7 @@ Value arrays SHOULD use a core Zarr data type, so that all readers can open them
 #### Resolution
 
 References are resolved as defined in [RFC-8](rfcs:rfc8:reference-interface-resolution).
-A trait whose references cannot be resolved MUST NOT be applied.
+An unresolvable reference invalidates only the entry or field that holds it. Readers SHOULD warn.
 
 #### Subsetting and reordering
 
@@ -628,6 +632,8 @@ Entities without a role, such as primary antibodies, MAY be linked to other enti
 | `"subject"` | string | yes | Name of an entity in the same entry. |
 | `"relation"` | string | yes | See [Relations](#relations). |
 | `"object"` | string | yes | Name of an entity in the same entry. |
+
+Entities are referenced by name rather than ID because relationships are scoped to a single entry; this keeps the trait simple.
 
 #### Vocabulary
 
@@ -780,6 +786,55 @@ The values of `role`, `relation`, `signal_type` and `labeling` are extension poi
   ],
   "relationships": [
     {"subject": "Nile Red", "relation": "binds", "object": "polystyrene"}
+  ]
+}
+```
+:::
+
+:::{dropdown} Indirect immunofluorescence
+
+The primary and secondary antibodies have no role. Relationships link them to the signal and the target.
+
+```json
+{
+  "channel": "01bd1e89",
+  "signal_type": "fluorescence",
+  "labeling": ["antibody"],
+  "entities": [
+    {"name": "Alexa Fluor 555", "role": "signal"},
+    {"name": "goat anti-rabbit IgG"},
+    {"name": "rabbit anti-Lamin B1"},
+    {"name": "Lamin B1", "role": "target", "external_ids": ["uniprot:P20700"]},
+    {"name": "nuclear lamina", "role": "observed-entity", "external_ids": ["GO:0005652"]}
+  ],
+  "relationships": [
+    {"subject": "Alexa Fluor 555", "relation": "labels", "object": "goat anti-rabbit IgG"},
+    {"subject": "goat anti-rabbit IgG", "relation": "binds", "object": "rabbit anti-Lamin B1"},
+    {"subject": "rabbit anti-Lamin B1", "relation": "binds", "object": "Lamin B1"},
+    {"subject": "Lamin B1", "relation": "located-in", "object": "nuclear lamina"}
+  ]
+}
+```
+:::
+
+:::{dropdown} FRET sensor (acceptor channel)
+
+The acceptor is the signal. The donor has no role, because the role vocabulary has no "donor" value; it is linked to the acceptor through a relationship.
+
+```json
+{
+  "channel": "7f3b2d10",
+  "signal_type": "fluorescence",
+  "labeling": ["genetically-encoded"],
+  "entities": [
+    {"name": "cpVenus", "role": "signal"},
+    {"name": "Cerulean"},
+    {"name": "AKAR4"},
+    {"name": "PKA activity", "role": "observed-entity", "external_ids": ["GO:0004691"]}
+  ],
+  "relationships": [
+    {"subject": "cpVenus", "relation": "fused-to", "object": "Cerulean"},
+    {"subject": "AKAR4", "relation": "reports-on", "object": "PKA activity"}
   ]
 }
 ```
