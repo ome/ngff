@@ -23,7 +23,7 @@ This proposal is early. Status: D1
 | Christian Tischer | [tischi](https://github.com/tischi) | EMBL | 2025-02-01 | Author |
 | Matthew Hartley | [matthewh-ebi](https://github.com/matthewh-ebi) |  EMBL-EBI | 2025-05-05 | Author |
 
-<!-- 
+<!--
 | Author    | N/A           | N/A         | xxxx-xx-xx | Author; Implemented (link to release) |
 | Commenter | N/A           | N/A         | xxxx-xx-xx | Endorse (link to comment)             |
 | Commenter | N/A           | N/A         | xxxx-xx-xx | Not yet (link to comment)             |
@@ -36,8 +36,8 @@ This proposal is early. Status: D1
 
 This proposal adds a new "collection" concept to OME-Zarr.
 
-- Collections can be used to group together images, including segmentations, prediction maps and other derived images as well as other data types ("nodes"). 
-- Collections can be nested. 
+- Collections can be used to group together images, including segmentations, prediction maps and other derived images as well as other data types ("nodes").
+- Collections can be nested.
 - Collections can have metadata attached. Within collections, nodes can also have metadata, which complements or overrides the nodes' own metadata.
 - Nodes within collections are referenced by paths instead of relying on a file system hierarchy. Paths may also be absolute and point to remote storage.
 
@@ -86,14 +86,14 @@ Let's assume the example of a pixel classification task. This task would take an
 ```
 ├─ input_image.zarr
 │  ├─ zarr.json # OME-Zarr multiscale
-│  ├─ 0 
-│  └─ ... 
+│  ├─ 0
+│  └─ ...
 └─ output_collection.zarr
    │  # includes collection metadata and link to "../input_image.zarr"
-   ├─ zarr.json 
+   ├─ zarr.json
    └─ prediction.zarr
       ├─ zarr.json # OME-Zarr multiscale
-      ├─ 0 
+      ├─ 0
       └─ ...
 ```
 
@@ -115,7 +115,7 @@ Examples of such applications are (among others) the following:
   lightsheet microscopes acquire multiple views of the same object from different angles.
   A set of coordinate transformations is used to map between the different views.
 - Multimodal medical imaging: Different imaging modalities (e.g., CT, MRI, PET, etc),
-  are often used either in conjunction or at different timepoints to observe the same object or anatomical structure. 
+  are often used either in conjunction or at different timepoints to observe the same object or anatomical structure.
 
 Such applications require the storage of collections of images and their mutual relationships,
 the metadata for which has already been defined by RFC-5 (Coordinate Transformations in OME-NGFF).
@@ -189,7 +189,7 @@ Implementations of this concept include:
 - [MoBIE grid views](https://mobie.github.io/tutorials/image_grids_and_tables.html)
 - [OME2024 NGFF challenge](https://ome.github.io/ome2024-ngff-challenge/)
 
-For example, [this table](https://docs.google.com/spreadsheets/d/1t5xB0p0zd2-a6ynV-JAuLJqs-mg-pFFikhfmQGZwRpI/edit?usp=sharing) defines a MoBIE grid view of three OpenOrganelle vEM images along with label images of mitochondria segmentation. It can be opened in MoBIE via the "Open Simple Collection Table" menu entry: 
+For example, [this table](https://docs.google.com/spreadsheets/d/1t5xB0p0zd2-a6ynV-JAuLJqs-mg-pFFikhfmQGZwRpI/edit?usp=sharing) defines a MoBIE grid view of three OpenOrganelle vEM images along with label images of mitochondria segmentation. It can be opened in MoBIE via the "Open Simple Collection Table" menu entry:
 
 ![MoBIE grid view](../../assets/mobie_grid_view.jpg)
 
@@ -242,7 +242,7 @@ Objects that implement `Node` have the following fields:
 | `"name"` | string | yes | Value MUST be a non-empty string intended for human-readable display. Names MUST be unique within the enclosing collection. |
 | `"attributes"` | object | no | Value MUST be a dictionary. [See attributes section](#attributes) |
 
-The `type` field of a `Node` defines the additional fields, if any, it has. 
+The `type` field of a `Node` defines the additional fields, if any, it has.
 This RFC defines three `Node` types: `Collection`, `Multiscale`, and `Singlescale`.
 Future RFCs might add more Node types, including custom Node types.
 
@@ -312,7 +312,7 @@ This new interface replaces the paths defined in the previous versions of the OM
 | `"path"` | string | yes | Value MUST be a string containing a path. See below. |
 
 The `type` field defines how the path is interpreted.
-Currently, the `zarr` and `json` types are supported. 
+Currently, the `zarr` and `json` types are supported.
 
 - The `"zarr"` type is used for paths that reference nodes in a Zarr array or group. Implementations MUST append `zarr.json` to the path to access the metadata of the referenced node.
 - The `"json"` type is used for paths that reference nodes in a JSON file.
@@ -334,7 +334,7 @@ The `path` string can be one of the following types:
   Examples:
   - `file:///home/user/data/image.ome.zarr`
   - `file://C:/Users/user/data/image.ome.zarr`
-- **HTTP(S) URLs.** 
+- **HTTP(S) URLs.**
   To reference nodes that are stored remotely, URLs with the `http` or `https` scheme may be used.
   URLs follow the notation defined in [IETF RFC1738](https://datatracker.ietf.org/doc/html/rfc1738).
   Examples:
@@ -550,7 +550,7 @@ And the `zarr.json` at the location of the resolution level (`./s0/zarr.json`) c
               "type": "zarr",
               "path": "./raw", // a relative or absolute path
             },
-            "attributes": {    
+            "attributes": {
                 "example-viewer:settings": {
                     "isDisabled": true
                 },
@@ -564,7 +564,7 @@ And the `zarr.json` at the location of the resolution level (`./s0/zarr.json`) c
                 "type": "json",
                 "path": "./nested_collection.json"
               }
-          }, ... 
+          }, ...
         ],
         "attributes": {
             ...
@@ -722,7 +722,7 @@ Also note some MoBIE specific attributes:
 ### Label maps and other derived images
 
 Previous versions of the OME-Zarr specification defined a mechanism for associating label images with a single multiscale image.
-This was achieved by using a `labels` Zarr group that had to be a direct child of the multiscale Zarr group with some specific metadata. 
+This was achieved by using a `labels` Zarr group that had to be a direct child of the multiscale Zarr group with some specific metadata.
 This proposal replaces this mechanism.
 
 To denote a multiscale image as a label map, the `labels` attribute MUST be present.
@@ -745,7 +745,7 @@ The `labelAttributes` field is an array of objects with the following fields:
 | Field | Type | Required? | Notes |
 | - | - | - | - |
 | `"labelValue"` | number | yes | Value MUST be the label value. |
-| `"color"` | array of number | no | Value MUST be a color in array format. | 
+| `"color"` | array of number | no | Value MUST be a color in array format. |
 
 If present, the `color` field MUST have an array with four integers between 0 and 255, inclusive. These integers represent the uint8 values of red, green, blue and alpha.
 
@@ -841,7 +841,7 @@ A `collection` node representing a well MUST have a `well` attribute with the fo
 The `acquisition` attribute MUST be a [`Reference`](#reference-interface) to one of the acquisitions.
 It MAY be set on individual `multiscale` nodes within a well or on a `collection` sub-node grouping all images from a single acquisition.
 
-We suggest two possible layouts for HCS data, which are not mutually exclusive and can be used in combination: a "wide" layout where all images are direct children of the well collection and a "tall" layout where images are grouped in sub-collections by acquisition. 
+We suggest two possible layouts for HCS data, which are not mutually exclusive and can be used in combination: a "wide" layout where all images are direct children of the well collection and a "tall" layout where images are grouped in sub-collections by acquisition.
 
 #### Wide example (acquisitions flat in the well)
 
@@ -937,7 +937,7 @@ Derived images such as label maps are siblings of their source image and can sti
 
 In this layout, each acquisition is wrapped in a sub-collection inside the well.
 The `acquisition` attribute is set on the sub-collection rather than on individual nodes.
-This serves as an example that wells can consist of collections, not just multiscales. 
+This serves as an example that wells can consist of collections, not just multiscales.
 
 ```jsonc
 {
@@ -1134,7 +1134,7 @@ In a change from the previous specification, coordinate systems are referenced u
           "type": "zarr",
           "path": "./tile_0.zarr"
         }
-      }, 
+      },
       {
         "type": "multiscale",
         "id": "tile_1",
@@ -1268,7 +1268,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 <!--
 For the problem(s) solved by this RFC, what constrains the possible solutions?
-List other RFCs, or standards (ISO, etc.) which are applicable. 
+List other RFCs, or standards (ISO, etc.) which are applicable.
 -->
 
 
@@ -1324,7 +1324,7 @@ It is also expected that programming libraries will support this new metadata fo
 Many RFCs have an "implementation" section which details how the implementation
 will work. This section should explain the rough specification changes. The
 goal is to give an idea to reviewers about the subsystems that require change
-and the surface area of those changes. 
+and the surface area of those changes.
 
 This knowledge can result in recommendations for alternate approaches that
 perhaps are idiomatic to the project or result in less packages touched. Or, it
@@ -1349,7 +1349,7 @@ For example, a collection can contain inlined metadata for multiscale images and
 This redundant metadata can go out of sync.
 It is the responsibility of implementations to ensure consistency where required.
 
-For reading, implementations SHOULD parse the metadata as available to the implementation from the user-supplied entry point in the OME-Zarr hierarchy. 
+For reading, implementations SHOULD parse the metadata as available to the implementation from the user-supplied entry point in the OME-Zarr hierarchy.
 
 
 ### New Multiscale/Singlescale metadata
@@ -1537,9 +1537,9 @@ Shortened version from https://fafb-ffn1.storage.googleapis.com/landing.html
 
 The MoBIE collection table allows users to specify a collection of images and segmentations (label mask images) and configure their rendering.
 
-Each row in the table corresponds to one (single-channel) image or segmentation. 
+Each row in the table corresponds to one (single-channel) image or segmentation.
 
-To open multi-channel images the image URI must be added several times and a `channel` column must be added to specify which channel to load. 
+To open multi-channel images the image URI must be added several times and a `channel` column must be added to specify which channel to load.
 
 One can specify an affine transformation for each image.
 
@@ -1893,7 +1893,7 @@ It is strongly recommended to provide as many examples as possible of what both 
 ## Additional considerations
 
 <!--
-Most RFCs will not need to consider all the following issues. They are included here as a checklist 
+Most RFCs will not need to consider all the following issues. They are included here as a checklist
 -->
 
 ### Security

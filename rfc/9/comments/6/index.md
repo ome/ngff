@@ -43,14 +43,14 @@ My implementation currently keeps an auto-detection step (`detectZarrRootPrefix`
 ### The `jsonFirst` zip-comment flag is a well-scoped primitive; a reader fallback should be specified
 
 Metadata-first (breadth-first) entry ordering is valuable on the read path: a random-access reader can set up the scene from a few leading entries without touching chunk data. The current draft already covers this well, with the root-level `zarr.json` recommended as the first entry and the `jsonFirst` flag in the ZIP comment letting a reader trust that ordering without scanning the full central directory.
- 
+
 `ZipStore` does not yet implement this optimization — it currently reads the full central directory unconditionally during index construction. The `jsonFirst` flag would allow a future implementation to short-circuit that scan once all metadata entries have been seen, avoiding traversal of potentially thousands of chunk entries. From an implementer's standpoint this is the right design primitive. One small clarification I would welcome is an explicit statement of what a reader may assume when `jsonFirst` is absent or false, presumably a fall back to a full central-directory scan.
 
 ## Minor comments and questions
 
 ### Upstream v2 tooling raises a repackaging cost for `.ozx` adoption
 
-`.ozx` is defined around Zarr v3 (`zarr.json`), but a significant share of upstream tools still emit OME-Zarr 0.4 / Zarr v2 (`.zgroup`/`.zattrs`). Consuming such data as a conforming `.ozx` requires a v2-to-v3 and flatten-root repackaging step. This is not an issue with the RFC itself, only a note that single-file adoption is partly gated on upstream writers reaching v3. `ZipStore` keys on whichever metadata file is present (zarr.json, .zgroup, .zattrs, .zarray) and stays version-agnostic, but only the v3 path can produce a conforming `.ozx`.
+`.ozx` is defined around Zarr v3 (`zarr.json`), but a significant share of upstream tools still emit OME-Zarr 0.4 / Zarr v2 (`.zgroup`/`. zattrs`). Consuming such data as a conforming `.ozx` requires a v2-to-v3 and flatten-root repackaging step. This is not an issue with the RFC itself, only a note that single-file adoption is partly gated on upstream writers reaching v3. `ZipStore` keys on whichever metadata file is present (zarr.json, .zgroup, .zattrs, .zarray) and stays version-agnostic, but only the v3 path can produce a conforming `.ozx`.
 
 ### Single-file archives usefully carry non-image members
 
