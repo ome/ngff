@@ -69,6 +69,7 @@ These omissions are documented below.
 They also add a `prefix` configuration key, which is used to restrict the extent to which paths within the store can ascend.
 Implementations SHOULD provide a mechanism for supplying additional configuration outside of what's stored in the Zarr,
 e.g. a callback which inspects a store's existing configuration and inserts appropriate credentials for certain endpoint/ bucket/ prefix combinations.
+Where such out-of-band configuration is expected, implementations SHOULD use the key names from `object_store`.
 
 ### HTTP
 
@@ -98,16 +99,11 @@ S3-like steps MUST be the first step in a locator pipeline.
 | s3_express | MAY | boolean | If `true`, the bucket is an S3 Express One Zone bucket. Default `false`. |
 | request_payer | MAY | boolean | If `true`, the requester pays for the request (for "requester pays" buckets). Default `false`. |
 
-These configuration values are based on those exposed by [`object_store`](https://docs.rs/object_store/latest/object_store/aws/enum.AmazonS3ConfigKey.html)
-(and by extension [`obstore`](https://developmentseed.org/obstore/latest/api/store/aws/#obstore.store.S3Config)).
-
-The following `object_store` keys are omitted:
+The following `object_store` keys are omitted; implementations SHOULD provide a way to supply them out-of-band:
 
 - Sensitive credentials: `access_key_id`, `secret_access_key`, `session_token`, `sse_customer_key_base64`
 - Credential-provider configuration: `imdsv1_fallback`, `metadata_endpoint`, `container_credentials_relative_uri`, `container_credentials_full_uri`, `container_authorization_token_file`, `web_identity_token_file`, `role_arn`, `role_session_name`, `endpoint_url_sts`
 - Client behaviour: `default_region`, `endpoint_url_s3`, `use_dualstack_endpoint`, `unsigned_payload`, `checksum_algorithm`, `copy_if_not_exists`, `conditional_put`, `disable_tagging`, `disable_bulk_delete`, `server_side_encryption`, `sse_kms_key_id`, `sse_bucket_key_enabled`, and all generic `ClientConfigKey` options (timeouts, proxies, user agent, etc.)
-
-It is RECOMMENDED, where stores receive out-of-band configuration options like credentials, that they follow `object_store`'s conventions as above.
 
 ### Google Cloud Storage
 
@@ -125,13 +121,11 @@ These configuration values are based on those exposed by [`object_store`](https:
 (and by extension [`obstore`](https://developmentseed.org/obstore/latest/api/store/gcs/#obstore.store.GCSConfig)),
 without the `google_` prefix.
 
-The following `object_store` keys are omitted:
+The following `object_store` keys are omitted; implementations SHOULD provide a way to supply them out-of-band:
 
 - Sensitive credentials: `service_account_key`, `bearer_token`
 - Credential-provider configuration: `service_account`, `application_credentials`
 - Client behaviour: `disable_bulk_delete`, and all generic `ClientConfigKey` options (timeouts, proxies, user agent, etc.)
-
-It is RECOMMENDED, where stores receive out-of-band configuration options like credentials, that they follow `object_store`'s conventions as above.
 
 ### Microsoft Azure Blob
 
@@ -147,17 +141,11 @@ Microsoft Azure Blob steps MUST be the first step in a locator pipeline.
 | use_fabric_endpoint | MAY | boolean | If `true`, use the Microsoft Fabric (OneLake) endpoint rather than the standard Azure Blob endpoint. Default `false`. |
 | skip_signature | MAY | boolean | If `true`, requests are not signed, e.g. for publicly-readable containers. Default `false`. |
 
-These configuration values are based on those exposed by [`object_store`](https://docs.rs/object_store/latest/object_store/azure/enum.AzureConfigKey.html)
-(and by extension [`obstore`](https://developmentseed.org/obstore/latest/api/store/azure/#obstore.store.AzureConfig)),
-without the `azure_storage_` or `azure_` prefix.
-
-The following `object_store` keys are omitted:
+The following `object_store` keys are omitted; implementations SHOULD provide a way to supply them out-of-band:
 
 - Sensitive credentials: `account_key`, `client_secret`, `sas_key`, `token`, `fabric_session_token`, `encryption_key`
 - Credential-provider configuration: `client_id`, `tenant_id`, `authority_host`, `msi_endpoint`, `object_id`, `msi_resource_id`, `federated_token_file`, `use_azure_cli`, `credential_type`, `fabric_token_service_url`, `fabric_workload_host`, `fabric_cluster_identifier`
 - Client behaviour: `use_emulator`, `disable_tagging`, and all generic `ClientConfigKey` options (timeouts, proxies, user agent, etc.)
-
-It is RECOMMENDED, where stores receive out-of-band configuration options like credentials, that they follow `object_store`'s conventions as above.
 
 ### Zip
 
@@ -171,20 +159,23 @@ Multipart archives are not supported.
 | path | MUST | string | Zarr path to a zip file to be treated as a store. |
 | prefix | MAY | string | Prefix within the store; MUST end with `/`. |
 
-The `path` is relative to the previous step if given, or the source node.
+The `path` is relative to the previous step if given, or the source node otherwise.
 
 ## Concerns
 
 ### Security
 
-Referencing remote objects has privacy/ security implications (for example OpenAI's use of HDF5's remote referencing capability in their HuggingFace hack [^hf-hack]).
+Referencing remote objects has privacy/ security implications (for example OpenAI's use of HDF5's remote referencing capability in their 2025 attack on HuggingFace [^hf-hack]).
+
+OME-Zarr already contains references between files:
+OME-Zarr readers already choose which files to read based on those references.
 
 ### Store + prefix associativity
 
-Certain common Zarr stores are configured with some base path-like string (e.g. local file path or a URL), and optionally a root path below that;
-specific prefixes and keys within the store are accessed by joining the base, the root path, and the prefix/key of interest.
+Certain common Zarr stores are configured with some base path-like string (e.g. local file path or a URL), and optionally a root prefix below that;
+specific prefixes and keys within the store are accessed by joining the base, the root prefix, and the prefix/key of interest.
 
-These 3 components which are combined associatively: that is, these combinations are equivalent
+These 3 components which are combined associatively: that is, these combinations resolve to the same location
 
 | base URL | root prefix | zarr path |
 | -------- | ----------- | --------- |
@@ -208,9 +199,19 @@ and then use the zarr path to descend down to the node of interest.
 
 ### Filesystem
 
-Everyone has a file system
+One of the most common Zarr stores, particularly for people starting to use the format, is the file system store;
+notably absent from this proposal.
+
+Everyone has their own file system.
+Two clients on different machines could read a OME-Zarr metadata over HTTP and be instructed to open a filesystem store: what is the expected behaviour?
+The only time a filesystem store is useful is when the native store is already a file system - in which case, a relative path could be used.
+If the native store's root prefix does not allow the required amount of upward traversal,
+a failure which can easily be fixed by the client is preferable to an unfettered reach into the host file system.
 
 ### Absolute paths
+
+Absolute paths without an explicit store will resolve to different targets depending on how that store was opened.
+If a storage step is explicitly defined, a relative path is equivalent to the absolute path.
 
 ### URL-only configuration
 
