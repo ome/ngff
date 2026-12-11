@@ -11,9 +11,9 @@ description: Locator steps for remote stores
 date: "2026-11-30"
 ---
 
-# RFC-17: Locator steps for remote stores
+# RFC-RLOC: Locator steps for remote stores
 
-(rfcs:rfc17)=
+(rfcs:rfcRLOC)=
 
 ```{toctree}
 :hidden:
