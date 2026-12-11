@@ -76,11 +76,17 @@ Where such out-of-band configuration is expected, implementations SHOULD use the
 HTTP steps MUST be the first step in a locator pipeline.
 
 Implementors SHOULD NOT assume that an HTTP store opened in this way supports RFC-2518 WebDAV requests.
+Note that this configuration is based on [`obspec_utils.AiohttpStore`](https://obspec-utils.readthedocs.io/en/latest/api/aiohttp/) rather than `object_store::HttpStore` because the latter assumes WebDAV support.
 
 | key | requirement | value | description |
 | --- | ----------- | ----- | ----------- |
 | type | MUST | `"http"` | Type discriminator for HTTP(S) storage |
 | url | MUST | string | Base URL of resource, which MUST have the `http` or `https` scheme, and MUST end with `/`. |
+
+The following `obspec_utils.AiohttpStore` keys are omitted; implementations SHOULD provide a way to supply them out-of-band:
+
+- Sensitive credentials: `headers`
+- Client behaviour: `timeout`
 
 ### S3-like
 
