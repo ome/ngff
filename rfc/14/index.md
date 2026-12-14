@@ -105,7 +105,9 @@ in order to support non-public remote stores,
 we must be able to supply credentials
 and we must not store those credentials in OME-Zarr metadata.
 
-JSONSchema and JSON-LD are both cases where foreign assets are identified by some configuration (an IRI)
+[JSON Schema](https://json-schema.org/draft/2020-12/json-schema-core.html#section-9.1.2)
+and [JSON-LD](https://www.w3.org/TR/json-ld11-api/#remote-document-and-context-retrieval)
+are both cases where foreign assets are identified by some configuration (an IRI)
 which is not necessarily sufficient to dereference the content of that object.
 Libraries implementing custom dereferencing for these libraries may indicate strategies for storage step configuration.
 
@@ -165,9 +167,11 @@ and inserts appropriate additional values at runtime (not to be serialised).
 
 HTTP steps MUST be the first step in a locator pipeline.
 
-Servers accessed through HTTP storage steps MUST support HTTP GET requests for individual keys.
-The server SHOULD support HTTP HEAD requests
-and SHOULD support HTTP Range requests including suffix ranges.
+Servers accessed through HTTP storage steps MUST support
+[HTTP GET](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.1) requests for individual keys.
+The server SHOULD support [HTTP HEAD](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.2) requests
+and SHOULD support [HTTP Range requests](https://www.rfc-editor.org/rfc/rfc9110.html#section-14)
+including [suffix ranges](https://www.rfc-editor.org/rfc/rfc9110.html#section-14.1.2).
 Implementors SHOULD NOT assume that an HTTP store opened in this way supports [WebDAV](https://www.rfc-editor.org/info/rfc4918/) requests.
 
 | key | requirement | value | description |
@@ -290,7 +294,10 @@ If a storage step is explicitly defined, a relative path is equivalent to the ab
 
 ### URL-only configuration
 
-`object_store` (and other storage abstractions like PyArrow's filesystem interface, `opendal`, and `fsspec`, plus many Zarr implementations)
+`object_store` (and other storage abstractions like
+[PyArrow's filesystem interface](https://arrow.apache.org/docs/python/filesystems.html),
+`opendal`, and [`fsspec`](https://filesystem-spec.readthedocs.io/en/latest/),
+plus many Zarr implementations)
 allow configuration of a store from a URL.
 These generally use the URL scheme to determine the store type,
 the URL path to determine the store root,
@@ -355,5 +362,7 @@ Data owners SHOULD document if the location or state of their data is not expect
   - <https://github.com/ome/ngff/issues/383>
   - <https://github.com/ome/ngff/issues/144>
   - <https://github.com/ome/ngff/issues/13>
+- [Apache OpenDAL](https://opendal.apache.org/)
+- [`object_store`](https://docs.rs/object_store/latest/object_store/)
 - [jbms/url-pipeline](https://github.com/jbms/url-pipeline)
 - [fsspec URL chaining](https://filesystem-spec.readthedocs.io/en/latest/features.html#url-chaining)
