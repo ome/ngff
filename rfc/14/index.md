@@ -7,11 +7,11 @@ authors:
     date: "2026-12-09"
 editors:
 manual_status: D1
-description: Locator steps for remote stores
+description: Locator steps for foreign stores
 date: "2026-11-30"
 ---
 
-# RFC-14: Locator steps for remote stores
+# RFC-14: Locator steps for foreign stores
 
 (rfcs:rfc14)=
 
@@ -21,7 +21,7 @@ date: "2026-11-30"
 comments/index
 ```
 
-Extend locator steps to allow access to remote storage.
+Extend locator steps to allow access to foreign storage.
 
 ## Overview
 
@@ -44,139 +44,54 @@ Here we define additional Locator Step types which allow the existing steps to r
 
 **Native store**: the store originally opened by the client in their own application.
 In OME-Zarr so far, all stores have been native.
-This RFC proposes non-native stores (addressed by the new locator steps).
+
+**Foreign store**: a non-native store.
+
+**Storage step**: a Locator Step representing a foreign store.
 
 ## Proposal
 
 Add new Locator Step types representing Zarr stores.
 
-These MUST occur in locator pipelines before any of the steps published in RFC-8.
+Where used, these MUST occur in locator pipelines before any of the steps published in RFC-8.
 Where no storage step is given, assume the same storage as the Zarr node whose metadata is currently being parsed.
 
 These stores act as the root of a Zarr store.
 Implementations MUST reject paths which traverse upwards beyond this root, even if it could be resolved:
 e.g. given an HTTP store with the base URL `https://example.com/path/to/root`, a path step `..` MUST raise an error rather than returning `https://example.com/path/to`.
 
-## Types
-
-The configuration for the remote stores proposed here is largely inspired by the interface of [`object_store`](https://docs.rs/object_store/latest/object_store/aws/enum.AmazonS3ConfigKey.html)
-(and by extension [`obstore`](https://developmentseed.org/obstore/latest/api/store/aws/#obstore.store.S3Config)),
-a popular abstraction over local and remote object storage already usable across several Zarr implementations in several languages.
-
-`object_store`-like stores omit configuration values which hold sensitive credentials,
-and those which are used to configure the client behaviour.
-These omissions are documented below.
-They also add a `prefix` configuration key, which is used to restrict the extent to which paths within the store can ascend.
-Implementations SHOULD provide a mechanism for supplying additional configuration outside of what's stored in the Zarr,
-e.g. a callback which inspects a store's existing configuration and inserts appropriate credentials for certain endpoint/ bucket/ prefix combinations.
-Where such out-of-band configuration is expected, implementations SHOULD use the key names from `object_store`.
-
-### HTTP
-
-HTTP steps MUST be the first step in a locator pipeline.
-
-Implementors SHOULD NOT assume that an HTTP store opened in this way supports RFC-2518 WebDAV requests.
-Note that this configuration is based on [`obspec_utils.AiohttpStore`](https://obspec-utils.readthedocs.io/en/latest/api/aiohttp/) rather than `object_store::HttpStore` because the latter assumes WebDAV support.
-
-| key | requirement | value | description |
-| --- | ----------- | ----- | ----------- |
-| type | MUST | `"http"` | Type discriminator for HTTP(S) storage |
-| url | MUST | string | Base URL of resource, which MUST have the `http` or `https` scheme, and MUST end with `/`. |
-
-The following `obspec_utils.AiohttpStore` keys are omitted; implementations SHOULD provide a way to supply them out-of-band:
-
-- Sensitive credentials: `headers`
-- Client behaviour: `timeout`
-
-### S3-like
-
-AWS S3's HTTP API is a de-facto standard for object storage, implemented by Ceph Object Gateway, Cloudflare R2, RustFS, SeaweedFS, and many others.
-S3-like steps MUST be the first step in a locator pipeline.
-
-| key | requirement | value | description |
-| --- | ----------- | ----- | ----------- |
-| type | MUST | `"s3"` | Type discriminator for S3-like storage |
-| bucket | MUST | string | Name of the bucket. |
-| prefix | MAY | string | Prefix within the store; MUST end with `/`. |
-| endpoint | MAY | string | Endpoint URL for S3-compatible services, which MUST have the `http` or `https` scheme. |
-| region | MAY | string | Region in which the bucket is hosted, e.g. `"us-east-1"`. |
-| virtual_hosted_style_request | MAY | boolean | If `true`, use virtual-hosted-style requests (`https://{bucket}.{endpoint}`) rather than path-style requests (`https://{endpoint}/{bucket}`). Default `false`. |
-| skip_signature | MAY | boolean | If `true`, requests are not signed, e.g. for publicly-readable buckets. Default `false`. |
-| s3_express | MAY | boolean | If `true`, the bucket is an S3 Express One Zone bucket. Default `false`. |
-| request_payer | MAY | boolean | If `true`, the requester pays for the request (for "requester pays" buckets). Default `false`. |
-
-The following `object_store` keys are omitted; implementations SHOULD provide a way to supply them out-of-band:
-
-- Sensitive credentials: `access_key_id`, `secret_access_key`, `session_token`, `sse_customer_key_base64`
-- Credential-provider configuration: `imdsv1_fallback`, `metadata_endpoint`, `container_credentials_relative_uri`, `container_credentials_full_uri`, `container_authorization_token_file`, `web_identity_token_file`, `role_arn`, `role_session_name`, `endpoint_url_sts`
-- Client behaviour: `default_region`, `endpoint_url_s3`, `use_dualstack_endpoint`, `unsigned_payload`, `checksum_algorithm`, `copy_if_not_exists`, `conditional_put`, `disable_tagging`, `disable_bulk_delete`, `server_side_encryption`, `sse_kms_key_id`, `sse_bucket_key_enabled`, and all generic `ClientConfigKey` options (timeouts, proxies, user agent, etc.)
-
-### Google Cloud Storage
-
-Google Cloud Storage steps MUST be the first step in a locator pipeline.
-
-| key | requirement | value | description |
-| --- | ----------- | ----- | ----------- |
-| type | MUST | `"gcs"` | Type discriminator for Google Cloud Storage |
-| bucket | MUST | string | Name of the bucket. |
-| prefix | MAY | string | Prefix within the store; MUST end with `/`. |
-| base_url | MAY | string | Base URL of the GCS API, which MUST have the `http` or `https` scheme. If absent, `https://storage.googleapis.com` is used. |
-| skip_signature | MAY | boolean | If `true`, requests are not signed, e.g. for publicly-readable buckets. Default `false`. |
-
-These configuration values are based on those exposed by [`object_store`](https://docs.rs/object_store/latest/object_store/gcp/enum.GoogleConfigKey.html)
-(and by extension [`obstore`](https://developmentseed.org/obstore/latest/api/store/gcs/#obstore.store.GCSConfig)),
-without the `google_` prefix.
-
-The following `object_store` keys are omitted; implementations SHOULD provide a way to supply them out-of-band:
-
-- Sensitive credentials: `service_account_key`, `bearer_token`
-- Credential-provider configuration: `service_account`, `application_credentials`
-- Client behaviour: `disable_bulk_delete`, and all generic `ClientConfigKey` options (timeouts, proxies, user agent, etc.)
-
-### Microsoft Azure Blob
-
-Microsoft Azure Blob steps MUST be the first step in a locator pipeline.
-
-| key | requirement | value | description |
-| --- | ----------- | ----- | ----------- |
-| type | MUST | `"azure"` | Type discriminator for Microsoft Azure Blob storage |
-| account_name | MUST | string | Name of the storage account. |
-| container_name | MUST | string | Name of the container within the storage account. |
-| prefix | MAY | string | Prefix within the store; MUST end with `/`. |
-| endpoint | MAY | string | Custom endpoint URL, which MUST have the `http` or `https` scheme. If absent, `https://{account_name}.blob.core.windows.net` is used. |
-| use_fabric_endpoint | MAY | boolean | If `true`, use the Microsoft Fabric (OneLake) endpoint rather than the standard Azure Blob endpoint. Default `false`. |
-| skip_signature | MAY | boolean | If `true`, requests are not signed, e.g. for publicly-readable containers. Default `false`. |
-
-The following `object_store` keys are omitted; implementations SHOULD provide a way to supply them out-of-band:
-
-- Sensitive credentials: `account_key`, `client_secret`, `sas_key`, `token`, `fabric_session_token`, `encryption_key`
-- Credential-provider configuration: `client_id`, `tenant_id`, `authority_host`, `msi_endpoint`, `object_id`, `msi_resource_id`, `federated_token_file`, `use_azure_cli`, `credential_type`, `fabric_token_service_url`, `fabric_workload_host`, `fabric_cluster_identifier`
-- Client behaviour: `use_emulator`, `disable_tagging`, and all generic `ClientConfigKey` options (timeouts, proxies, user agent, etc.)
-
-### Zip
-
-Zip steps parse a stored object as a zip file.
-
-Multipart archives are not supported.
-
-| key | requirement | value | description |
-| --- | ----------- | ----- | ----------- |
-| type | MUST | `"zip"` | Type discriminator for S3-like storage |
-| path | MUST | string | Zarr path to a zip file to be treated as a store. |
-| prefix | MAY | string | Prefix within the store; MUST end with `/`. |
-
-The `path` is relative to the previous step if given, or the source node otherwise.
+This RFC does not intend to define all stores OME-Zarr data may use.
+Rather, it lays out a minimal set of stores already in common use,
+and recommendations on how additional stores should be covered by extensions.
 
 ## Concerns
 
 ### Security
 
-Referencing remote objects has privacy/ security implications (for example OpenAI's use of HDF5's remote referencing capability in their 2025 attack on HuggingFace [^hf-hack]).
+Referencing foreign objects has privacy/ security implications (for example OpenAI's use of HDF5's remote referencing capability in their [2025 attack on HuggingFace](https://www.hdfgroup.org/2026/07/31/when-an-hdf5-file-points-outside-itself/)).
 
 OME-Zarr already contains references between files:
 OME-Zarr readers already choose which files to read based on those references.
 
-### Store + prefix associativity
+Data owners SHOULD NOT rely on "security by obscurity" (e.g. a hard-to-guess, unlikely-to-scrape URL) to conceal non-public data
+as the location will be serialised in plain text in the OME-Zarr metadata.
+
+Untrusted code SHOULD NOT be executed.
+
+OME-Zarr readers MAY refuse to open foreign stores,
+or to limit the number of "hops"
+(e.g. data on store A tells you to open store B, where data tells you to open store C, ...) and fail gracefully if this prevents proper reading or validation.
+
+### Out-of-band configuration complexity
+
+Inserting configuration into a storage step will be highly specific to applications, languages, and implementations.
+
+Unfortunately, it is also inescapable: in order to support non-public remote stores, we must be able to supply credentials and we must not store those credentials in OME-Zarr metadata.
+
+JSONSchema and JSON-LD are both cases where foreign assets are identified by some configuration (an IRI) which is not necessarily sufficient to dereference the content of that object.
+Libraries implementing custom dereferencing for these libraries may indicate strategies for storage step configuration.
+
+### Associativity of store + root prefix + path
 
 Certain common Zarr stores are configured with some base path-like string (e.g. local file path or a URL), and optionally a root prefix below that;
 specific prefixes and keys within the store are accessed by joining the base, the root prefix, and the prefix/key of interest.
@@ -185,21 +100,118 @@ These 3 components which are combined associatively: that is, these combinations
 
 | base URL | root prefix | zarr path |
 | -------- | ----------- | --------- |
-| `"https://example.com"` | `"/path_to_root"` | `"/top_level_group"` |
-| `"https://example.com"` | `"/path_to_root/top_level_group"` | `"/"` |
-| `"https://example.com/path_to_root"` | empty | `"/top_level_group"` |
+| `"https://example.com/"` | `"path_to_root/"` | `"/top_level_group"` |
+| `"https://example.com/"` | `"path_to_root/top_level_group/"` | `"/"` |
+| `"https://example.com/path_to_root/"` | omitted | `"/top_level_group"` |
 
 When paths are allowed to traverse upwards, but are bounded by the store's root prefix, the choice of root prefix becomes important.
 The root prefix used by storage locator steps is controlled by the data owner, who must choose it carefully, but can guarantee consistency so long as referenced data does not change (e.g. if it introduced metadata with paths traversing further upward).
 Data owners MUST consider internal upward path references when choosing their stores' root prefixes and any paths relative to them.
 
 However, the _native_ store configured by the application is not controlled by the data owner.
-If a node `root/group/subgroup` contains a relative reference `../..` to its grandparent `root`,
-then a native store with root prefix `root` and zarr path `root/group/subgroup` will be able to resolve the reference,
-but a native store with root prefix `root/group/subgroup` and a zarr path `/` will not.
+If a node `/root/group/subgroup` contains a relative reference `../..` to its grandparent node `/root`,
+then a native store with root prefix `root/` and zarr path `/root/group/subgroup` will be able to resolve the reference,
+but a native store with root prefix `root/group/subgroup/` and a zarr path `/` will not.
 
 It is RECOMMENDED that applications open the native store with a meaningful root representing the highest level they are willing to allow paths traverse up to,
 and then use the zarr path to descend down to the node of interest.
+
+## New locator step types
+
+Storage steps MAY require configuring client-specific behaviour (timeouts, retries) and/ or sensitive credentials (username, password).
+Therefore, implementations SHOULD provide a mechanism for supplying additional configuration outside of what's stored in the Zarr,
+e.g. a callback which inspects a storage step's existing configuration and inserts appropriate additional values.
+
+### HTTP
+
+{download}`JSON Schema <schemas/http.schema.json>`
+
+HTTP steps MUST be the first step in a locator pipeline.
+
+Servers accessed through HTTP storage steps MUST support HTTP GET requests for individual keys.
+The server SHOULD support HTTP HEAD requests and and SHOULD support HTTP Range requests including suffix ranges.
+Implementors SHOULD NOT assume that an HTTP store opened in this way supports [WebDAV](https://www.rfc-editor.org/info/rfc4918/) requests.
+
+| key | requirement | value | description |
+| --- | ----------- | ----- | ----------- |
+| type | MUST | `"http"` | Type discriminator for HTTP(S) storage |
+| url | MUST | string | Base URL of resource, which MUST have the `http` or `https` scheme, and MUST end with `/`. |
+
+Locator paths with `..` components which traverse above the base URL MUST be rejected.
+
+Implementations SHOULD provide a method to apply out-of-band configuration to HTTP stores:
+
+- `headers` as a set of key-value pairs of strings
+
+<!-- TODO: Headers? Query parameters? -->
+
+### Zip
+
+{download}`JSON Schema <schemas/zip.schema.json>`
+
+Zip steps parse a stored object as a zip file.
+
+Zip archives used as foreign stores MUST not be multipart.
+It is RECOMMENDED that zip archives use the "stored" (i.e. not compressed) format.
+
+| key | requirement | value | description |
+| --- | ----------- | ----- | ----------- |
+| type | MUST | `"zip"` | Type discriminator for Zip storage |
+| path | MUST | string | Zarr path to a zip file to be treated as a store. |
+| root_prefix | MAY | string, default `""` | Prefix prepended to key access within the store. |
+
+The `path` is relative to the previous step if given, or the source node otherwise.
+
+The `root_prefix` follows the same rules as [Zarr v3 storage prefixes](https://zarr-specs.readthedocs.io/en/stable/v3/core/index.html):
+it MUST be one of
+
+- omitted (defaults to `""`)
+- the empty string `""`
+- a [Zarr v3 storage prefix](https://zarr-specs.readthedocs.io/en/stable/v3/core/index.html)
+  - MUST only have characters and sequences applicable to Zarr storage keys
+  - MUST not start with `/`
+  - MUST end with `/`
+
+## Suggested storage steps for extensions
+
+### General principles
+
+Extensions SHOULD discourage storing sensitive credentials or configuring client behaviour in OME-Zarr metadata
+(ideally by not provding an avenue to do so).
+Where out-of-band configuration may be required,
+extensions SHOULD document the configuration keys and types.
+
+For example, an S3 client may need an access key ID and secret access key.
+Such an extension could state
+
+> Where access key ID and secret access key are required,
+> implementations SHOULD use the keys `access_key_id` and `secret_access_key` in a configuration file, or environment variables called `MYAPPLICATION_ACCESS_KEY_ID` and `MYAPPLCIATION_SECRET_ACCESS_KEY`.
+
+Extension authors SHOULD look to existing cross-platform object storage abstractions such as [`object_store`](https://docs.rs/object_store/latest/object_store/index.html#available-objectstore-implementations)/[`obstore`](https://developmentseed.org/obstore/latest/api/store/) and [Apache OpenDAL™](https://opendal.apache.org/services/) to determine necessary configuration values.
+
+It is RECOMMENDED that, where not implicit in other configuration,
+storage steps provide an optional `root_prefix` configuration key (defaulting to the empty string).
+The value is a string following the rules of [zarr v3 storage prefixes](https://zarr-specs.readthedocs.io/en/v3.1.0/v3/core/index.html), e.g. `foo/bar/`.
+This is prepended to every key accessed in the store.
+See the [Zip storage step](#zip) for an example.
+
+A storage step with a non-null `root_prefix` is different from a storage step followed by a path locator step because that a path which traverses above the `root_prefix` MUST be rejected.
+
+Some object storage providers allow some amount of configuration through a single string.
+For example, some AWS S3 clients support URLs like `s3://{bucket}/{key}`.
+These magic strings are often non-standard and do not allow access to all needed configuration values;
+it is therefore RECOMMENDED that extension authors prefer explicit key-value pairs where possible.
+
+### Common object storage providers
+
+- [Amazon Web Services S3](https://aws.amazon.com/s3/) (and S3-compatible providers like [Cloudflare R2](https://developers.cloudflare.com/r2/), [SeaweedFS](https://github.com/seaweedfs/seaweedfs), [Ceph Object Gateway](https://docs.ceph.com/en/latest/radosgw/)) is a de-facto standard for object storage over HTTP
+- [Google Cloud Storage](https://cloud.google.com/storage)
+- [Microsoft Azure Blob](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction)
+
+### Storage adapters
+
+- [Icechunk](https://icechunk.io) wraps an object store in a transactional storage engine
+- [OCDBT](https://google.github.io/tensorstore/kvstore/ocdbt/index.html#concepts) is conceptually similar to icechunk
 
 ## Rejected ideas
 
@@ -213,6 +225,15 @@ Two clients on different machines could read a OME-Zarr metadata over HTTP and b
 The only time a filesystem store is useful is when the native store is already a file system - in which case, a relative path could be used.
 If the native store's root prefix does not allow the required amount of upward traversal,
 a failure which can easily be fixed by the client is preferable to an unfettered reach into the host file system.
+
+### Inclusion of additional object stores
+
+An earlier draft included `object_store`-like configuration for AWS, Google Cloud, and Azure stores.
+The current proposal drops them in favour of strong guidelines for community-developed extensions.
+This is because each has a wide array of possible configuration values,
+and each should be discussed more thoroughly than as sidebars within this RFC.
+
+Here we focus on the concepts of foreign storage to lay the groundwork for those extensions.
 
 ### Absolute paths
 
@@ -234,18 +255,24 @@ However, there are a number of issues with this:
 - fsspec/ url-pipeline -style URL concatenation is already handled by the locator pipeline itself
 - It's more difficult to explicitly extend the set of supported stores
 
+### Alternatives to native/ foreign nomenclature
+
+Discussions around this proposal and drafts of it have used local/ remote naming, among other schemes.
+Native/ foreign is used here because
+
+- the native store may not be local (the client's entry point may be an HTTP or other store)
+- the foreign store specified by a storage step may not be remote (e.g. for a zip store on local storage)
+
+Here, "native" encapsulates "as defined by the configuration you own",
+with "foreign" representing "defined by some other party".
+
+We also considered
+
+- entry / ???
+- initial / ???
+- primary / secondary
+
 ## Additional considerations
-
-### Extensions
-
-Some stores require authentication, for example HTTP Basic authentication or S3-like Access Key ID and Secret Access Key.
-The above stores do not allow sensitive credentials to be stored in Zarr metadata.
-
-Store locator steps added by extensions SHOULD NOT allow storage of sensitive credentials.
-
-It is RECOMMENDED that extension store steps follow the `object_store` examples where possible.
-An alternative source of inspiration could be [Apache OpenDAL™](https://opendal.apache.org/services/),
-which supports even more services and can itself be used as an `object_store` backend.
 
 ### Duplicate stores and circular references
 
@@ -264,4 +291,12 @@ for remote references, this is less likely to be the case.
 This is not a new problem: file system symlinks routinely get broken, and URLs commonly used to link pages in the World Wide Web provide no guarantee that the controller of the link target will permanently maintain the resource in that form at that location.
 Data owners SHOULD document if the location or state of their data is not expected to be stable.
 
-[^hf-hack]: <https://www.hdfgroup.org/2026/07/31/when-an-hdf5-file-points-outside-itself/>
+## References
+
+- Related issues
+  - <https://github.com/ome/ngff/issues/689>
+  - <https://github.com/ome/ngff/issues/383>
+  - <https://github.com/ome/ngff/issues/144>
+  - <https://github.com/ome/ngff/issues/13>
+- [jbms/url-pipeline](https://github.com/jbms/url-pipeline)
+- [fsspec URL chaining](https://filesystem-spec.readthedocs.io/en/latest/features.html#url-chaining)
