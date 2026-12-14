@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ngff.openmicroscopy.org/rfc/14/schemas/locator_step_http.schema.json",
+  "title": "HTTP storage step",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "url"
+  ],
+  "properties": {
+    "type": {
+      "const": "http"
+    },
+    "url": {
+      "description": "Base HTTP(S) URL of the store, including the trailing slash.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#\\s]+/([^\\s]*/)?$"
+    },
+    "additionalProperties": false
+  }
+}
