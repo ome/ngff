@@ -18,7 +18,6 @@ date: "2026-11-30"
 ```{toctree}
 :hidden:
 :maxdepth: 1
-comments/index
 ```
 
 Extend locator steps to allow access to foreign storage.
@@ -96,7 +95,7 @@ Libraries implementing custom dereferencing for these libraries may indicate str
 Certain common Zarr stores are configured with some base path-like string (e.g. local file path or a URL), and optionally a root prefix below that;
 specific prefixes and keys within the store are accessed by joining the base, the root prefix, and the prefix/key of interest.
 
-These 3 components which are combined associatively: that is, these combinations resolve to the same location
+These three components combine associatively: the following combinations resolve to the same location.
 
 | base URL | root prefix | zarr path |
 | -------- | ----------- | --------- |
@@ -113,23 +112,21 @@ If a node `/root/group/subgroup` contains a relative reference `../..` to its gr
 then a native store with root prefix `root/` and zarr path `/root/group/subgroup` will be able to resolve the reference,
 but a native store with root prefix `root/group/subgroup/` and a zarr path `/` will not.
 
-It is RECOMMENDED that applications open the native store with a meaningful root representing the highest level they are willing to allow paths traverse up to,
+It is RECOMMENDED that applications open the native store with a meaningful root representing the highest level they are willing to allow paths to traverse up to,
 and then use the zarr path to descend down to the node of interest.
 
 ## New locator step types
 
-Storage steps MAY require configuring client-specific behaviour (timeouts, retries) and/ or sensitive credentials (username, password).
+Storage steps MAY require client-specific settings (timeouts, retries), sensitive credentials (username, password), or both.
 Therefore, implementations SHOULD provide a mechanism for supplying additional configuration outside of what's stored in the Zarr,
-e.g. a callback which inspects a storage step's existing configuration and inserts appropriate additional values.
+e.g. a callback which inspects a storage step's existing configuration and inserts appropriate additional values at runtime (not to be serialised).
 
 ### HTTP
-
-{download}`JSON Schema <schemas/http.schema.json>`
 
 HTTP steps MUST be the first step in a locator pipeline.
 
 Servers accessed through HTTP storage steps MUST support HTTP GET requests for individual keys.
-The server SHOULD support HTTP HEAD requests and and SHOULD support HTTP Range requests including suffix ranges.
+The server SHOULD support HTTP HEAD requests and SHOULD support HTTP Range requests including suffix ranges.
 Implementors SHOULD NOT assume that an HTTP store opened in this way supports [WebDAV](https://www.rfc-editor.org/info/rfc4918/) requests.
 
 | key | requirement | value | description |
@@ -145,19 +142,17 @@ Implementations SHOULD provide a method to apply out-of-band configuration to HT
 
 <!-- TODO: Headers? Query parameters? -->
 
-### Zip
+### ZIP
 
-{download}`JSON Schema <schemas/zip.schema.json>`
+ZIP steps parse a stored object as a ZIP file.
 
-Zip steps parse a stored object as a zip file.
-
-Zip archives used as foreign stores MUST not be multipart.
-It is RECOMMENDED that zip archives use the "stored" (i.e. not compressed) format.
+ZIP archives used as foreign stores MUST NOT be multipart.
+It is RECOMMENDED that ZIP archives use the "stored" (uncompressed) format.
 
 | key | requirement | value | description |
 | --- | ----------- | ----- | ----------- |
-| type | MUST | `"zip"` | Type discriminator for Zip storage |
-| path | MUST | string | Zarr path to a zip file to be treated as a store. |
+| type | MUST | `"zip"` | Type discriminator for ZIP storage |
+| path | MUST | string | Zarr path to a ZIP file to be treated as a store. |
 | root_prefix | MAY | string, default `""` | Prefix prepended to key access within the store. |
 
 The `path` is relative to the previous step if given, or the source node otherwise.
@@ -169,7 +164,7 @@ it MUST be one of
 - the empty string `""`
 - a [Zarr v3 storage prefix](https://zarr-specs.readthedocs.io/en/stable/v3/core/index.html)
   - MUST only have characters and sequences applicable to Zarr storage keys
-  - MUST not start with `/`
+  - MUST NOT start with `/`
   - MUST end with `/`
 
 ## Suggested storage steps for extensions
@@ -177,7 +172,7 @@ it MUST be one of
 ### General principles
 
 Extensions SHOULD discourage storing sensitive credentials or configuring client behaviour in OME-Zarr metadata
-(ideally by not provding an avenue to do so).
+(ideally by providing no way to do so).
 Where out-of-band configuration may be required,
 extensions SHOULD document the configuration keys and types.
 
@@ -185,7 +180,7 @@ For example, an S3 client may need an access key ID and secret access key.
 Such an extension could state
 
 > Where access key ID and secret access key are required,
-> implementations SHOULD use the keys `access_key_id` and `secret_access_key` in a configuration file, or environment variables called `MYAPPLICATION_ACCESS_KEY_ID` and `MYAPPLCIATION_SECRET_ACCESS_KEY`.
+> implementations SHOULD use the keys `access_key_id` and `secret_access_key` in a configuration file, or environment variables called `MYAPPLICATION_ACCESS_KEY_ID` and `MYAPPLICATION_SECRET_ACCESS_KEY`.
 
 Extension authors SHOULD look to existing cross-platform object storage abstractions such as [`object_store`](https://docs.rs/object_store/latest/object_store/index.html#available-objectstore-implementations)/[`obstore`](https://developmentseed.org/obstore/latest/api/store/) and [Apache OpenDAL™](https://opendal.apache.org/services/) to determine necessary configuration values.
 
@@ -193,9 +188,10 @@ It is RECOMMENDED that, where not implicit in other configuration,
 storage steps provide an optional `root_prefix` configuration key (defaulting to the empty string).
 The value is a string following the rules of [zarr v3 storage prefixes](https://zarr-specs.readthedocs.io/en/v3.1.0/v3/core/index.html), e.g. `foo/bar/`.
 This is prepended to every key accessed in the store.
-See the [Zip storage step](#zip) for an example.
+See the [ZIP storage step](#zip) for an example.
 
-A storage step with a non-null `root_prefix` is different from a storage step followed by a path locator step because that a path which traverses above the `root_prefix` MUST be rejected.
+Setting a non-empty `root_prefix` differs from navigating to the same location with a subsequent path step.
+The `root_prefix` sets a boundary: paths that traverse above it MUST be rejected.
 
 Some object storage providers allow some amount of configuration through a single string.
 For example, some AWS S3 clients support URLs like `s3://{bucket}/{key}`.
@@ -204,14 +200,14 @@ it is therefore RECOMMENDED that extension authors prefer explicit key-value pai
 
 ### Common object storage providers
 
-- [Amazon Web Services S3](https://aws.amazon.com/s3/) (and S3-compatible providers like [Cloudflare R2](https://developers.cloudflare.com/r2/), [SeaweedFS](https://github.com/seaweedfs/seaweedfs), [Ceph Object Gateway](https://docs.ceph.com/en/latest/radosgw/)) is a de-facto standard for object storage over HTTP
+- [Amazon Web Services S3](https://aws.amazon.com/s3/) (and S3-compatible providers like [Cloudflare R2](https://developers.cloudflare.com/r2/), [SeaweedFS](https://github.com/seaweedfs/seaweedfs), [Ceph Object Gateway](https://docs.ceph.com/en/latest/radosgw/)) is a de facto standard for object storage over HTTP
 - [Google Cloud Storage](https://cloud.google.com/storage)
 - [Microsoft Azure Blob](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction)
 
 ### Storage adapters
 
 - [Icechunk](https://icechunk.io) wraps an object store in a transactional storage engine
-- [OCDBT](https://google.github.io/tensorstore/kvstore/ocdbt/index.html#concepts) is conceptually similar to icechunk
+- [OCDBT](https://google.github.io/tensorstore/kvstore/ocdbt/index.html#concepts) is conceptually similar to Icechunk
 
 ## Rejected ideas
 
@@ -221,7 +217,7 @@ One of the most common Zarr stores, particularly for people starting to use the 
 notably absent from this proposal.
 
 Everyone has their own file system.
-Two clients on different machines could read a OME-Zarr metadata over HTTP and be instructed to open a filesystem store: what is the expected behaviour?
+Two clients on different machines could read the same OME-Zarr metadata over HTTP and be instructed to open a filesystem store. What is the expected behaviour?
 The only time a filesystem store is useful is when the native store is already a file system - in which case, a relative path could be used.
 If the native store's root prefix does not allow the required amount of upward traversal,
 a failure which can easily be fixed by the client is preferable to an unfettered reach into the host file system.
@@ -244,7 +240,7 @@ If a storage step is explicitly defined, a relative path is equivalent to the ab
 
 `object_store` (and other storage abstractions like PyArrow's filesystem interface, `opendal`, and `fsspec`, plus many Zarr implementations)
 allow configuration of a store from a URL.
-These largely use the URL scheme to determine the store type the URL path to determine the store root, and query parameters to accept arbitrary key-value configuration.
+These generally use the URL scheme to determine the store type, the URL path to determine the store root, and query parameters to accept arbitrary key-value configuration.
 `fsspec` and [URL pipelines](https://github.com/jbms/url-pipeline) allow chaining of different stores.
 
 However, there are a number of issues with this:
@@ -261,7 +257,7 @@ Discussions around this proposal and drafts of it have used local/ remote naming
 Native/ foreign is used here because
 
 - the native store may not be local (the client's entry point may be an HTTP or other store)
-- the foreign store specified by a storage step may not be remote (e.g. for a zip store on local storage)
+- the foreign store specified by a storage step may not be remote (e.g. a ZIP store on local storage)
 
 Here, "native" encapsulates "as defined by the configuration you own",
 with "foreign" representing "defined by some other party".

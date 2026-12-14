@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ngff.openmicroscopy.org/rfc/14/schemas/zip.schema.json",
+  "$id": "https://ngff.openmicroscopy.org/rfc/14/schemas/locator_step_zip.schema.json",
   "title": "ZIP storage step",
   "type": "object",
   "additionalProperties": false,
@@ -22,6 +22,7 @@
       "type": "string",
       "default": "",
       "pattern": "^([^/][\\s\\S]*/)?$"
-    }
+    },
+    "additionalProperties": false
   }
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ngff.openmicroscopy.org/rfc/14/schemas/http.schema.json",
+  "$id": "https://ngff.openmicroscopy.org/rfc/14/schemas/locator_step_http.schema.json",
   "title": "HTTP storage step",
   "type": "object",
   "additionalProperties": false,
@@ -17,6 +17,7 @@
       "type": "string",
       "format": "uri",
       "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#\\s]+/([^\\s]*/)?$"
-    }
+    },
+    "additionalProperties": false
   }
 }
