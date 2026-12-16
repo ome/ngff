@@ -187,7 +187,7 @@ The mechanism for attaching channel-level metadata:
 The biochemical metadata extension:
 
 - MUST attach biochemical meaning to individual channels.
-- MUST be extensible to complex scenarios (e.g. FRET, SNAP/Halo tags, transiently expressed constructs, genetically encoded sensors).
+- MUST be extensible to complex scenarios (e.g. FRET, SNAP/Halo tags, cell-specific genetically encoded metabolic sensors).
 - SHOULD describe the chemical entities producing the signal (e.g. fluorophores).
 - SHOULD describe the biological entities the signal targets (e.g. protein, organelle, process).
 - SHOULD support ontology and database identifiers for these entities.
