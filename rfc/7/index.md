@@ -11,8 +11,8 @@ authors:
   - name: Tomaz
     role: Co-author
     date: "2026-12-11"
-manual_status: D3
-status_note: authors open PR
+manual_status: D1
+status_note: under preparation
 description: Channel-level metadata
 date: "2026-12-11"
 ---
@@ -26,7 +26,6 @@ Identify individual channels (and elements of other axes) and attach metadata to
 ## Status
 
 This RFC is a draft.
-Authors are opening a PR (`D3`).
 
 ```{rfc-status}
 ```
