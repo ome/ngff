@@ -59,8 +59,9 @@ redirects = {
     "0.3/": "../specifications/0.3/index.html",
     "0.4/": "../specifications/0.4/index.html",
     "0.5/": "../specifications/0.5/index.html",
-    "latest/index": "../specifications/0.5/index.html",
-    "latest/": "../specifications/0.5/index.html",
+    "0.6/index": "../specifications/0.6/index.html",
+    "latest/index": "../specifications/0.6/index.html",
+    "latest/": "../specifications/0.6/index.html",
     "dev/index": "../specifications/dev/index.html",
     "dev/": "../specifications/dev/index.html",
 }
