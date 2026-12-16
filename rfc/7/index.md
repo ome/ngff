@@ -514,7 +514,6 @@ User stories:
 - Components are display values. Readers SHOULD display them with one shared window covering the full range of the data type, unless separate rendering metadata specifies otherwise.
 - A node MAY carry several `color_image` traits, one per color image.
 - Readers that do not support this trait MAY display the referenced channels individually. The pixel values keep their meaning either way.
-- Transparency or validity masks SHOULD be stored as separate images (e.g. label images), not as color components.
 - Readers SHOULD treat an unrecognized `color_space` value as `"unknown"`.
 
 :::{dropdown} Example
@@ -531,7 +530,7 @@ User stories:
 
 #### Future extensions
 
-Future versions MAY add values to `model` (e.g. `"RGBA"`), further `color_space` values (e.g. `"display-p3"`, `"a98-rgb"`), and fields for device-specific color profiles (e.g. ICC profiles), once there is a clear use case and, for profiles, a suitable way to reference binary files.
+Future versions can add values to `model` (e.g. `"RGBA"`), further `color_space` values (e.g. `"display-p3"`, `"a98-rgb"`), and fields for device-specific color profiles (e.g. ICC profiles).
 Adding values or optional fields is a compatible change.
 
 ### Biochemical metadata
@@ -553,7 +552,7 @@ Despite its name, the trait applies to any specimen: biological, chemical or mat
 | Tier | Optional |
 | Carried by | The node whose coordinate system declares the channels |
 
-When present, the trait MUST be carried by a node that declares channels, and MUST reference them as described in [Referencing elements, intervals and coordinates](#referencing-elements-intervals-and-coordinates).
+When present, the trait MUST be carried by a node that declares channels, and MUST reference them as described in [Referencing elements and coordinates](#referencing-elements-and-coordinates).
 Readers that don't support the trait MAY ignore it; the pixel data keeps its meaning either way.
 
 #### Trait object
@@ -604,7 +603,7 @@ Entities are referenced by name rather than ID because relationships are scoped 
 The values below are deliberately coarse.
 They give a shared structure for describing channels across communities and techniques, not a formal model of the underlying chemistry or biology.
 Writers SHOULD pick the closest fit, and readers SHOULD NOT infer more than the definitions state.
-Where precision matters, `external_ids` SHOULD be used.
+
 Multi-word values are written in `kebab-case`, following the vocabulary rule of [RFC-15](rfcs:rfc15).
 
 ##### Roles
@@ -617,6 +616,12 @@ Multi-word values are written in `kebab-case`, following the vocabulary rule of 
 
 ##### Relations
 
+> [!NOTE]
+> Relations are optional, deliberately coarse and often encyclopedic ("DAPI binds DNA").
+> We don't expect them to be used heavily, but kept it in the spec as it allows for a more complete
+> structured description of the channel when needed.
+> The kinds of relations may be extended in future RFCs, but the current set is expected to generically cover a wide range of use cases.
+
 | Relation | Definition | Example |
 | - | - | - |
 | `binds` | The subject physically binds the object. | DAPI binds DNA |
@@ -626,6 +631,10 @@ Multi-word values are written in `kebab-case`, following the vocabulary rule of 
 | `reports-on` | The subject's signal reflects the state of the object. | GCaMP reports-on calcium concentration |
 
 ##### Signal types
+
+> [!NOTE]
+>  While this information may be also captured in traits/extensions for acquisition parameters, it is useful to have a coarse description of the signal type in the biochemical metadata trait for searching and filtering.
+> In particular, it is useful when converting data that uses community extensions such as the Dynamic Cell Atlas and Optical Pooled Screens specifications.
 
 | Signal type | Definition |
 | - | - |
@@ -638,7 +647,7 @@ Multi-word values are written in `kebab-case`, following the vocabulary rule of 
 
 Optical light refers to the ultraviolet, visible and infrared range.
 
-`signal_type` complements the `signal` role: the role identifies the entity that produces the signal, and `signal_type` states how.
+`signal_type` complements the `signal` role: the role identifies the entities that produce signal, and `signal_type` states how.
 The distinction matters because the same entity can yield different signals; eosin, for example, can be imaged through its absorption or through its fluorescence.
 
 ##### Labeling
