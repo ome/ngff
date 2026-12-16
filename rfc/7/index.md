@@ -102,7 +102,7 @@ The intrinsic coordinate system of a multiscale MAY have a `coordinates` array. 
   {
     "type": "coordinates",
     "id": "b167dcde",
-    "referenced_axes": ["c"],
+    "referenced_axes": ["c_id"],
     "elements": [
       {"type": "channel", "id": "e5ffac50", "name": "DAPI"},
       {"type": "channel", "id": "01bd1e89", "name": "Lamin B1"}
@@ -338,12 +338,12 @@ This RFC defines one: `referenced_axes`.
 | `referenced_axes` | Number of elements (when listed) | Element `i` describes |
 | - | - | - |
 | `[]` | exactly 1 | the implicit unary axis, i.e. the whole image (e.g. the single channel of a `[y, x]` image) |
-| `["c"]` | size of `c` | index `i` along `c` |
-| `["c", "t"]` | size of `c` × size of `t` | one combination of indices (see below) |
+| `["c_id"]` | size of `c` | index `i` along `c` |
+| `["c_id", "t_id"]` | size of `c` × size of `t` | one combination of indices (see below) |
 
 When `referenced_axes` lists more than one axis, the coordinates are defined for every combination of indices, iterating over the last axis first (as in nested loops, with the first axis as the outer loop).
 
-For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
+For example, with `referenced_axes: ["c_id", "t_id"]`, 2 channels and 3 timepoints:
 
 | Element `i` | `c` index | `t` index |
 | - | - | - |
@@ -355,7 +355,7 @@ For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
 | 5 | 1 | 2 |
 
 
-### Referencing elements, intervals and coordinates
+### Referencing elements and coordinates
 
 Traits and extensions reference the objects declared in a Coordinates object using the [Reference interface of RFC-8](rfcs:rfc8:reference-interface).
 The `type` of a Reference MUST equal the `type` of the object it references:
@@ -364,7 +364,6 @@ The `type` of a Reference MUST equal the `type` of the object it references:
 | - | - |
 | `channel` | an Element object of type `channel` |
 | `element` | an Element object of type `element` |
-| `interval` | an Interval object |
 | `coordinates` | a Coordinates object |
 
 When a trait field accepts only one reference type, a plain ID string MAY be used as shorthand.
@@ -374,31 +373,39 @@ Otherwise the full Reference form is required.
 
 A field that refers to one channel holds a Reference of type `channel`:
 
-```json
+> [!NOTE]
+> For a normative application, see the [biochemical metadata](#biochemical-metadata) trait below.
+
+
+```jsonc
+"coordinate_system": { [
+  "type": "coordinate_system",
+  "name": "intrinsic",
+  "axes": [
+    {"name": "c", "id": "c_id", "type": "channel"},
+    {"name": "y", "id": "y_id", "type": "space"},
+    {"name": "x", "id": "x_id", "type": "space"}
+  ],
+//...
+"coordinates": [
+  {
+    "type": "coordinates",
+    "id": "b167dcde",
+    "referenced_axes": ["c_id"],
+    "elements": [
+      {"type": "channel", "id": "e5ffac50", "name": "DAPI"},
+      {"type": "channel", "id": "01bd1e89", "name": "Lamin B1"}
+    ]
+  }
+]
+]
+},
+//...
 {
   "type": "biochemical_metadata",
   "channel_info": [
-    {"channel": "01bd1e89", "entities": [{"name": "Lamin B1"}]},
-    {"channel": "e5ffac50", "entities": [{"name": "DAPI"}]}
-  ]
-}
-```
-
-To reference a channel declared in another document, use the full form with a [Path](rfcs:rfc8:path-interface):
-
-```json
-{"channel": {"type": "channel", "ref": "01bd1e89",
-             "path": {"type": "zarr", "format": "relative", "href": "./raw"}}}
-```
-
-Intervals and other elements are referenced the same way:
-
-```json
-{
-  "type": "https://example.org/dev/stage",
-  "intervals": [
-    {"interval": "19833df7", "stage": "ZFS:0000011"},
-    {"interval": "6d420f8d", "stage": "ZFS:0000012"}
+    {"channel": "01bd1e89", "entities": [{"name": "Lamin B1", "role": "target", "external_ids": ["uniprot:P20700"]}]},
+    {"channel": "e5ffac50", "entities": [{"name": "nuclei", "role": "observed-entity", "external_ids": ["GO:0005634"]}]}
   ]
 }
 ```
@@ -411,21 +418,44 @@ The values are then aligned with the elements of that Coordinates object, and ca
 Inline values are listed in element order: the `i`-th value belongs to the `i`-th element.
 The number of values MUST equal the number of elements.
 
-```json
+> [!NOTE]
+> The normalization statistics examples below are non-normative and
+> "https://example.org/stats/normalization" is a mock-up.
+> They are presented only to demonstrate the referencing mechanism
+
+```jsonc
+"coordinate_system": { [
+  "type": "coordinate_system",
+  "name": "intrinsic",
+  "axes": [
+    {"name": "t", "id": "t_id", "type": "time"},
+    {"name": "c", "id": "c_id", "type": "channel"},
+    {"name": "y", "id": "y_id", "type": "space"},
+    {"name": "x", "id": "x_id", "type": "space"}
+  ],
+//...
+"coordinates": [
+  {
+    "type": "coordinates",
+    "id": "7a1c4e02",
+    "referenced_axes": ["c_id", "t_id",],
+  }
+]
+},
+// Considering a 2-channel, 3-timepoint image, the following inline values are aligned with the elements of `b167dcde` in element order:
 {
   "type": "https://example.org/stats/normalization",
-  "coordinates": "b167dcde",
-  "values": {"mean": [412.0, 380.5], "std": [88.1, 75.3]}
+  "coordinates": "7a1c4e02",
+  "values": {"mean": [412.0, 422.0, 442.0, 360.5, 380.5,  320.5], "std": [88.1,  86.1, 83.1,75.3, 72.3,  65.4]}
 }
 ```
 
-Values in a Zarr array are referenced with an RFC-8 Path of type `zarr`.
+When the amount of values is too large for an inlined JSON array, values can be provided in a Zarr arrays.
+Zarr arrays are referenced with an RFC-8 Path of type `zarr`.
+
 For a Coordinates object with `elements`, the array's shape MUST equal the sizes of the axes in `referenced_axes`, in the same order.
 The value for a combination of indices is then read directly at those indices, which is equivalent to the element order defined above.
 When `referenced_axes` is empty, the array MUST have shape `[1]`.
-
-For a Coordinates object with `intervals`, the array MUST have shape `[number of intervals]`.
-The `i`-th value belongs to the `i`-th interval.
 
 ```json
 {
@@ -437,21 +467,10 @@ The `i`-th value belongs to the `i`-th interval.
   }
 }
 ```
-
-```json
-{"type": "coordinates", "id": "7a1c4e02", "referenced_axes": ["c", "t"]}
-```
-
-Here, `7a1c4e02` declares no elements; with 2 channels and 3 timepoints, `./stats/mean` has shape `[2, 3]` and `mean[c, t]` is the value for that channel and timepoint.
-
-A trait MAY define additional trailing dimensions for values that aren't scalar (e.g. a histogram per element).
-
-Value arrays SHOULD use a core Zarr data type, so that all readers can open them.
-
 #### Resolution
 
 References are resolved as defined in [RFC-8](rfcs:rfc8:reference-interface-resolution).
-An unresolvable reference invalidates only the entry or field that holds it. Readers SHOULD warn.
+An unresolvable reference SHOULD invalidate only the entry or field that holds it. Readers SHOULD warn.
 
 #### Subsetting and reordering
 
