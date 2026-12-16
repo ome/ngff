@@ -498,9 +498,16 @@ User stories:
 | Field | Type | Required? | Notes |
 | - | - | - | - |
 | `"type"` | string | yes | Value MUST be `"color_image"`. |
-| `"model"` | string | yes | Value MUST be `"RGB"`. |
-| `"components"` | object | yes | Maps `R`, `G` and `B` each to a Reference of type `channel`. Each component MUST be present exactly once, and the referenced channels MUST be distinct. |
+| `"model"` | string | yes | Value MUST be `"multi-channel-RGB"`. |
+| `"components"` | object | yes | If "model" is "multi-channel-RGB", it maps the fields `"R"`, `"G"` and `"B"` each to a Reference of type `channel`, corresponding to the red, green and blue components of the color image.|
 | `"color_space"` | string | no | One of `"srgb"`, `"srgb-linear"` or `"unknown"`, with the meanings of the [CSS Color Level 4](https://www.w3.org/TR/css-color-4/#predefined) predefined color spaces of the same name. When absent, the color space is unknown. |
+
+
+> [!NOTE]
+> The scenario of a single-channel RGB image is theoretically desirable
+> However, we do not know of current Zarr implementations that support struct dtypes, which would be needed in this scenario.
+> The spec update may be done in a follow-up RFC withou breaking changes.
+> For example, it could relax the MUST in `"model"` to accept a value `"single-channel-RGB"` and mapping `"components"` to a single Reference of type `channel`.
 
 #### Rules
 
