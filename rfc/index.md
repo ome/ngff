@@ -47,8 +47,8 @@ has support from some members of the community, copy the
 [RFC template](1/templates/rfc_template) to a new directory
 and open a PR.
 
-If there are any questions, please contact the editors under
-<mailto:ngff-editors@openmicroscopy.org>
+If there are any questions, please contact the editors at
+[ngff-editors@openmicroscopy.org](mailto:ngff-editors@openmicroscopy.org).
 
 ```{rfc-listing}
 ```
