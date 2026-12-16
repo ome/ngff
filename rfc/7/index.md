@@ -93,15 +93,11 @@ Reference
 
 The [Extended proposal](#extended-proposal) gives the full definitions, and worked examples of how the channel referencing mechanism extends to other kinds of axes.
 
-This RFC adds four main things: a way to give every channel an ID, a way to reference channels (and other elements) by that ID, a way to attach biochemical meaning to a channel through that ID, and a way to group three channels into one RGB color image.
-
-
 #### 1. Identifying channels
 
-The intrinsic coordinate system of a multiscale MAY have a `coordinates` array.
-Each entry gives IDs to the elements of one or more axes, here the channels:
+The intrinsic coordinate system of a multiscale MAY have a `coordinates` array. Each entry gives IDs to the elements of one or more axes, here the channels:
 
-```json
+```
 "coordinates": [
   {
     "type": "coordinates",
@@ -113,38 +109,24 @@ Each entry gives IDs to the elements of one or more axes, here the channels:
     ]
   }
 ]
+
 ```
 
-- IDs follow the [RFC-8 ID rules](rfcs:rfc8:ids), MUST be unique within the document and MAY be UUIDs.
-- An empty `referenced_axes: []` refers to an implicit unary axis, such as the single channel of an image without a `c` axis.
-- A `referenced_axes` list with several axes refers to combinations of indices, such as a channel×timepoint pair.
-- Elements carry only `type`, `id` and `name`. All other metadata lives in traits that reference elements by ID.
-- Tools that subset or reorder an axis MUST keep the IDs of the elements they keep.
-- `coordinates` MUST NOT appear in other coordinate systems. Those refer to elements through RFC-8 references.
+* Elements carry only `type`, `id` and `name`. All other metadata lives in traits that reference elements by ID.
+
+* A `referenced_axes` list with several axes refers to combinations of indices, such as a channel×timepoint pair.
 
 #### 2. Referencing elements
 
-Traits and extensions can refer to elements, intervals or to the set of referenced axes as a whole.
-
-For example, a trait may attach metadata to a channel by referencing its ID. An extension may attach normalization statistics to every channel×timepoint pair at once by referencing the ID of a Coordinates object with `referenced_axes: ["c", "t"]` and a Zarr array of matching shape.
-
-Examples are provided in the [Extended proposal](#extended-proposal).
-
-See [Resolution](#resolution) for how unresolvable references are handled.
+Traits and extensions can refer to elements or to the set of referenced axes as a whole. For example, a trait may attach metadata to a channel by referencing its ID.
 
 #### 3. Biochemical metadata
 
-The built-in `biochemical_metadata` trait says what each channel shows.
-Each entry in `channel_info` lists `entities`.
-Every entity has a `name`, and can have an optional `role` and `external_ids` (which SHOULD be CURIEs using [Bioregistry](https://bioregistry.io) preferred prefixes).
+The built-in `biochemical_metadata` trait says what each channel is.  Each entry in `channel_info` lists `entities`. Every entity has a `name`, and can have an optional `role` and `external_ids`.
 
-The current roles are:
+The current roles are: `signal`, `target` and `observed-entity`
 
-- `signal`: what produces the signal (DAPI, GFP)
-- `target`: what the signal is attached to or binds (DNA, Lamin B1)
-- `observed-entity`: what the channel is used to observe (nucleus)
-
-```json
+```
 {
   "type": "biochemical_metadata",
   "channel_info": [
@@ -158,26 +140,20 @@ The current roles are:
     {
       "channel": "01bd1e89",
       "entities": [
-        {"name": "anti-Lamin B1, Alexa Fluor 555", "role": "signal"},
+        {"name": "Alexa Fluor 555", "role": "signal"},
         {"name": "Lamin B1", "role": "target", "external_ids": ["uniprot:P20700"]},
         {"name": "nuclear lamina", "role": "observed-entity", "external_ids": ["GO:0005652"]}
       ]
     }
   ]
 }
-```
 
-- Each entry references exactly one channel.
-- Entries MAY appear in any order and need not cover every channel.
-- Channels that share metadata (e.g. the components of a color image) each get their own entry.
-- A channel MUST NOT appear in more than one entry.
-- Entity names MUST be unique within an entry.
-- The trait is in the Optional tier. Readers that don't support it still interpret the pixel data correctly.
+```
 
 #### 4. Color images
 
-The built-in `color_image` trait states that three channels together form one RGB image, so that readers can show it in true color.
-It maps `R`, `G` and `B` to channel IDs, and can name the color space:
+The built-in `color_image` trait states that three channels together form one RGB image, so that readers can show it in true color. It maps `R`, `G` and `B` to channel IDs, and can name the color space. It may be extended to support ICC profiles in the future.
+
 
 ```json
 {
@@ -186,10 +162,9 @@ It maps `R`, `G` and `B` to channel IDs, and can name the color space:
   "components": {"R": "a1f03c27", "G": "5e9b21d4", "B": "c07d8e19"},
   "color_space": "srgb"
 }
+
 ```
 
-- The three channels MUST be distinct, and need not be adjacent on the `c` axis.
-- The trait is in the Recommended tier. Readers that don't support it MAY display the channels individually.
 
 See [Color images](#color-images) for the full definition.
 
@@ -296,21 +271,17 @@ New binding fields would need to be introduced through future RFCs as compatible
 
 ### The `coordinates` block
 
-Inspired by xarray's model, we propose a `coordinates` block in the `ome` metadata, inside the Coordinate System interface.
-
-Building upon RFC-8 version 2, the Coordinate System interface is extended with the field `coordinates`, which declares IDs and names for elements of axes (or combinations thereof) and for intervals. Other metadata is attached by traits that reference those IDs.
-For example, traits can then attach timestamps to the elements of an axis of type `time`, or normalization statistics to each combination of time and channel indices.
+We propose a `coordinates` block in the `ome` metadata, inside the Coordinate System interface.
 
 #### Coordinate System interface
 
-The [RFC-8 Coordinate System interface](../8/index.md#coordinate-system-interface) gains one row (last):
+> [!NOTE]
+> We welcome reviewer feedback on whether to have the "coordinates" object as an independent trait
+> In that case, it would reference the intrinsic coordinate system
 
-| Field | Type | Required? | Notes |
-| - | - | - | - |
-| `"type"` | string | yes | Value MUST be `"coordinate_system"`. |
-| `"id"` | string | yes | Value MUST be the identifier of the declared object. IDs MUST be unique within the JSON document where they are defined. IDs MUST follow the RFC-8 ID rules. |
-| `"name"` | string | no | More descriptive name for the coordinate system, if needed. |
-| `"axes"` | array of Axis objects | yes | Value MUST be an array of axes, as defined in RFC-5. |
+
+The [RFC-8 Coordinate System interface](../8/index.md#coordinate-system-interface) gains one row:
+
 | `"coordinates"` | array of Coordinates objects | no | Value MUST be an array of Coordinates objects, as defined below. MUST NOT be present in coordinate systems other than the intrinsic coordinate system of a multiscale. |
 
 #### Coordinates object
@@ -320,18 +291,21 @@ The [RFC-8 Coordinate System interface](../8/index.md#coordinate-system-interfac
 | `"type"` | string | yes | Value MUST be `"coordinates"`. |
 | `"id"` | string | yes | MUST follow the RFC-8 ID rules and be unique within the document. |
 | `"name"` | string | no | Non-empty, human-readable. |
-| `"referenced_axes"` | array of strings | see [Binding](#binding) | Each value MUST be the name of an axis in the enclosing coordinate system. Values MUST NOT repeat. An empty array refers to an implicit unary axis. |
-| `"elements"` | array of Element objects | see below | Laid out over the binding as defined below. |
-| `"intervals"` | array of Interval objects | see below | Ranges along a single axis. See [Intervals](#intervals). |
-
-A Coordinates object MAY contain `elements` or `intervals`, not both. Without either, its elements are implied by `referenced_axes`: they have no IDs and can only be addressed through the Coordinates object as a whole.
+| `"referenced_axes"` | array of strings | no, see [Binding](#binding) | Each value MUST be the name of an axis in the enclosing coordinate system. Values MUST NOT repeat. An empty array refers to an implicit unary axis. |
+| `"elements"` | array of Element objects | no | Laid out over the binding as defined below. |
 
 Rules:
 
 - A `coordinates` field MUST only appear in the intrinsic coordinate system of a multiscale. Other coordinate systems (e.g. outputs of coordinate transformations, scenes) MUST NOT declare it. They refer to elements in the multiscale's coordinate system through references.
 - Axis sizes, and all indices, refer to the highest-resolution array of the multiscale (the first entry of the data array).
-- Coordinates objects MAY contain fields not defined here (e.g. future binding fields). Readers MUST ignore unknown fields, subject to the [Binding](#binding) rules.
-- Element and Interval objects MUST NOT contain fields other than those defined in this RFC.
+-
+> [!NOTE]
+> Relaxing a MUST into a SHOULD is backwards-compatible change.
+> This means that in a minor version after 1.0, we can allow referencing other coordinate systems, should we need it.
+
+> [!NOTE]
+> Coordinates objects MAY contain fields not defined here (e.g. future binding fields).
+> This can be used, for example, to attach metadata to a struct data type in a backwards-compatible format
 
 #### Element object
 
@@ -354,8 +328,10 @@ Metadata about elements MUST be expressed in traits that reference elements by `
 A Coordinates object MUST have exactly one binding field.
 This RFC defines one: `referenced_axes`.
 
-- Future RFCs MAY define other binding fields.
-- A reader that finds no binding field it supports MUST NOT interpret the elements, and SHOULD report the entry as unsupported.
+> [!NOTE]
+> Future RFCs MAY define other binding fields.
+> Current validators should, in practice, consider `referenced_axes` as a MUST,
+> though the list may grow for later versions.
 
 #### How elements map onto `referenced_axes`
 
@@ -365,7 +341,7 @@ This RFC defines one: `referenced_axes`.
 | `["c"]` | size of `c` | index `i` along `c` |
 | `["c", "t"]` | size of `c` × size of `t` | one combination of indices (see below) |
 
-When `referenced_axes` lists more than one axis, elements are listed for every combination of indices, iterating over the last axis first (as in nested loops, with the first axis as the outer loop).
+When `referenced_axes` lists more than one axis, the coordinates are defined for every combination of indices, iterating over the last axis first (as in nested loops, with the first axis as the outer loop).
 
 For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
 
@@ -378,43 +354,6 @@ For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
 | 4 | 1 | 1 |
 | 5 | 1 | 2 |
 
-#### Intervals
-
-A Coordinates object MAY declare `intervals` instead of `elements`: named, contiguous ranges along one axis, such as developmental stages in a time-lapse or a region of a z-stack.
-Traits can reference intervals just like elements.
-
-When a Coordinates object contains `intervals`, `referenced_axes` MUST name exactly one axis.
-
-##### Interval object
-
-| Field | Type | Required? | Notes |
-| - | - | - | - |
-| `"type"` | string | yes | Value MUST be `"interval"`. |
-| `"id"` | string | yes | MUST follow the RFC-8 ID rules and be unique within the document. |
-| `"name"` | string | no | Non-empty, human-readable. |
-| `"start"` | integer | yes | First index of the interval (inclusive). |
-| `"stop"` | integer | yes | End of the interval (exclusive). MUST be greater than `start`. |
-
-Rules:
-
-- Indices refer to the axis of the highest-resolution array of the multiscale.
-- Intervals MAY overlap and MAY leave gaps.
-- Interval objects MUST NOT contain other fields. Metadata about intervals is expressed in traits that reference them by `id`.
-
-:::{dropdown} Example
-
-```json
-{
-  "type": "coordinates",
-  "id": "bf0aa854",
-  "referenced_axes": ["t"],
-  "intervals": [
-    {"type": "interval", "id": "19833df7", "name": "1-4 somites", "start": 0, "stop": 77},
-    {"type": "interval", "id": "6d420f8d", "name": "5-9 somites", "start": 77, "stop": 212}
-  ]
-}
-```
-:::
 
 ### Referencing elements, intervals and coordinates
 
