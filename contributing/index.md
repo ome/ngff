@@ -15,7 +15,10 @@ Below you find links and guidelines on how to contribute to specific parts of th
 (contributing:ome)=
 
 Detailed guidance for contributing developers is available at
-[https://docs.openmicroscopy.org/contributing/](https://docs.openmicroscopy.org/contributing/)
+[https://docs.openmicroscopy.org/contributing/](https://docs.openmicroscopy.org/contributing/). Before contributing, please review the community guidelines in the [Getting Started chapter](https://ome-contributing.readthedocs.io/en/latest/general.html). In particular, please read:
+
+- our [Contribution and Interaction Policy](https://ome-contributing.readthedocs.io/en/latest/third-party-policy.html)
+- our [AI use policy and guidelines](https://ome-contributing.readthedocs.io/en/latest/ai-policy.html)
 
 
 ## Authorship
