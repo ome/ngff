@@ -764,7 +764,6 @@ The values of `role`, `relation`, `signal_type` and `labeling` are extension poi
 ```
 :::
 
-More complex setups, such as indirect immunofluorescence, FRET or genetically encoded sensors, may use the same structure, combining roles, relations and labeling values as needed.
 
 #### Conversion from existing schemas (non-normative)
 
