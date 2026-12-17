@@ -184,7 +184,7 @@ The mechanism for attaching channel-level metadata:
 The biochemical metadata extension:
 
 - MUST attach biochemical meaning to individual channels.
-- MUST be extensible to complex scenarios (e.g. FRET, SNAP/Halo tags, cell-specific genetically encoded metabolic sensors). See [Complex scenarios](#complex-scenarios) for worked examples.
+- MUST be extensible to complex scenarios (e.g. FRET, SNAP/Halo tags, cell-specific genetically encoded sensors). See [Complex scenarios](#complex-scenarios) for worked examples.
 - SHOULD describe the chemical entities producing the signal (e.g. fluorophores).
 - SHOULD describe the biological entities the signal targets (e.g. protein, organelle, process).
 - SHOULD support ontology and database identifiers for these entities.
@@ -601,15 +601,13 @@ Readers that don't support the trait MAY ignore it; the pixel data keeps its mea
 | Field | Type | Required? | Notes |
 | - | - | - | - |
 | `"channel"` | locator or string | yes | Locator to an object of type `channel` (or its ID shorthand). |
-| `"entities"` | array of Entity objects | yes | The entities involved in producing and interpreting the signal. MAY be empty. |
+| `"entities"` | array of Entity objects | no | The entities involved in producing and interpreting the signal. |
 | `"relationships"` | array of Relationship objects | no | Relations between entities of this entry. |
 | `"signal_type"` | string | no | How the specimen produces the signal. See [Signal types](#signal-types). |
 | `"labeling"` | array of string | no | How the signal is associated with the specimen. See [Labeling](#labeling). |
 | `"description"` | string | no | Free text describing the channel. Readers SHOULD NOT parse it. |
 
 When a channel is one component of a color image, its entry describes the color image the channel belongs to, not the component alone (e.g. hematoxylin and eosin for each channel of an H&E RGB image).
-
-An empty `entities` array states that no specific entity is involved, as in a label-free channel whose contrast comes from the specimen as a whole.
 
 #### Entity object
 
@@ -803,6 +801,120 @@ The values of `role`, `relation`, `signal_type` and `labeling` are extension poi
 These examples describe channels of real datasets in the [BioImage Archive](https://www.ebi.ac.uk/bioimage-archive/).
 The channel IDs are illustrative, as the archived files are not OME-Zarr.
 
+::::{dropdown} FRET: MgATP²⁻ biosensor
+
+[S-BIAD229](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD229) contains images of *Arabidopsis* plants expressing the ATP sensor AT1.03, here imaged in leaf guard cells ([example image](https://beta.bioimagearchive.org/bioimage-archive/image/0746758c-a4b5-450a-be37-108cc24227cf), [OME-Zarr](https://livingobjects.ebi.ac.uk/bioimaging-integrator-data/S-BIAD229/0746758c-a4b5-450a-be37-108cc24227cf/4d721739-c487-48b0-a2cb-3b26e50ba50d.ome.zarr/0), [paper](https://doi.org/10.1038/s41467-022-28263-2)).
+The sensor is expressed from the constitutive 35S promoter and directed to the chloroplast stroma by a transketolase transit peptide (TKTP).
+The stroma is therefore the target in all three sensor channels.
+Guard cells are listed without a role, as they are the imaged cell type and not something the sensor selects for.
+
+AT1.03 is a single protein: the ε subunit of a bacterial ATP synthase links a donor (mseCFP) to an acceptor (cp173Venus).
+MgATP²⁻ binding brings the two closer and increases energy transfer, so donor emission falls and sensitized acceptor emission rises.
+The ratio of the two emissions reports on MgATP²⁻, so both `Ch1-T2` and `ChS2-T2` list it as the observed entity.
+Directly excited acceptor (`ChS2-T1`) does not depend on energy transfer, so it lists no observed entity.
+
+In the FRET channel (`ChS2-T2`) the donor has no role, as the signal of interest is the sensitized emission of the acceptor.
+Channel names are the original microscope labels.
+
+:::{note}
+The built-in relations do not cover energy transfer, so the example uses a custom relation.
+`https://example.org/fret#transfers-energy-to` is a mock-up, see [extension mechanism](#extending-the-vocabulary).
+:::
+
+```jsonc
+{
+//...
+    "coordinates": [
+      {
+        "type": "coordinates",
+        "id": "b167dcde",
+        "referenced_axes": ["c"],
+        "elements": [
+          {"type": "channel", "id": "36e7d0ab", "name": "ChS2-T1"},
+          {"type": "channel", "id": "d1a40c7e", "name": "Ch1-T2"},
+          {"type": "channel", "id": "8b52f9e3", "name": "ChS2-T2"},
+          {"type": "channel", "id": "5c09be14", "name": "Ch2-T2"},
+          {"type": "channel", "id": "e2f7716d", "name": "T PMT-T2"}
+        ]
+      }
+    ]
+//...
+},
+//...
+{
+  "type": "biochemical_metadata",
+  "channel_info": [
+    {
+      "channel": "36e7d0ab",
+      "signal_type": "fluorescence",
+      "labeling": ["genetically-encoded"],
+      "description": "Acceptor: excitation 515 nm, emission 526-545 nm",
+      "entities": [
+        {"name": "cp173Venus", "role": "signal"}
+        {"name": "chloroplast stroma", "role": "target", "external_ids": ["GO:0009570"]},
+        {"name": "ATP synthase epsilon subunit"},
+        {"name": "mseCFP"}      ],
+      "relationships": [
+        {"subject": "mseCFP", "relation": "fused-to", "object": "ATP synthase epsilon subunit"},
+        {"subject": "cp173Venus", "relation": "fused-to", "object": "ATP synthase epsilon subunit"}
+      ]
+    },
+    {
+      "channel": "d1a40c7e",
+      "signal_type": "fluorescence",
+      "labeling": ["genetically-encoded"],
+      "description": "Donor: excitation 458 nm, emission 470-507 nm; decreases with MgATP2-",
+      "entities": [
+        {"name": "mseCFP", "role": "signal"},
+        {"name": "chloroplast stroma", "role": "target", "external_ids": ["GO:0009570"]},
+        {"name": "MgATP2-", "role": "observed-entity", "external_ids": ["CHEBI:30617"]},
+        {"name": "ATP synthase epsilon subunit"},
+        {"name": "cp173Venus"}
+      ],
+      "relationships": [
+        {"subject": "mseCFP", "relation": "fused-to", "object": "ATP synthase epsilon subunit"},
+        {"subject": "cp173Venus", "relation": "fused-to", "object": "ATP synthase epsilon subunit"},
+        {"subject": "mseCFP", "relation": "https://example.org/fret#transfers-energy-to", "object": "cp173Venus"},
+        {"subject": "mseCFP", "relation": "reports-on", "object": "MgATP2-"}
+      ]
+    },
+    {
+      "channel": "8b52f9e3",
+      "signal_type": "fluorescence",
+      "labeling": ["genetically-encoded"],
+      "description": "FRET: donor excitation 458 nm, acceptor emission 526-545 nm; increases with MgATP2-",
+      "entities": [
+        {"name": "cp173Venus", "role": "signal"},
+        {"name": "chloroplast stroma", "role": "target", "external_ids": ["GO:0009570"]},
+        {"name": "MgATP2-", "role": "observed-entity", "external_ids": ["CHEBI:30617"]},
+        {"name": "ATP synthase epsilon subunit"},
+        {"name": "mseCFP"}
+     ],
+      "relationships": [
+        {"subject": "mseCFP", "relation": "fused-to", "object": "ATP synthase epsilon subunit"},
+        {"subject": "cp173Venus", "relation": "fused-to", "object": "ATP synthase epsilon subunit"},
+        {"subject": "mseCFP", "relation": "https://example.org/fret#transfers-energy-to", "object": "cp173Venus"},
+        {"subject": "cp173Venus", "relation": "reports-on", "object": "MgATP2-"}
+      ]
+    },
+    {
+      "channel": "5c09be14",
+      "signal_type": "fluorescence",
+      "description": "Chlorophyll autofluorescence: excitation 458 nm, emission 629-700 nm",
+      "entities": [
+        {"name": "chlorophyll", "role": "signal", "external_ids": ["CHEBI:28966"]}
+      ]
+    },
+    {
+      "channel": "e2f7716d",
+      "signal_type": "light-modulation",
+      "description": "Transmitted light"
+    }
+  ]
+}
+```
+::::
+
 :::{dropdown} FRET: interaction between two tagged proteins
 
 [S-BIAD2406](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD2406) contains FRET images of A549 cells co-expressing CFP-EGFR and YFP-GRB2.
@@ -811,7 +923,7 @@ The FRET channel lists both fusion proteins. The donor and its partner have no r
 
 > [!NOTE]
 > The built-in relations do not cover energy transfer, so the example uses a custom relation.
-> "https://example.org/fret/transfers-energy-to" is a mock-up, see [extension mechanism](#extending-the-vocabulary).
+> "https://example.org/fret#transfers-energy-to" is a mock-up, see [extension mechanism](#extending-the-vocabulary).
 
 ```jsonc
 {
@@ -862,7 +974,7 @@ The FRET channel lists both fusion proteins. The donor and its partner have no r
       "relationships": [
         {"subject": "CFP", "relation": "fused-to", "object": "EGFR"},
         {"subject": "YFP", "relation": "fused-to", "object": "GRB2"},
-        {"subject": "CFP", "relation": "https://example.org/fret/transfers-energy-to", "object": "YFP"},
+        {"subject": "CFP", "relation": "https://example.org/fret#transfers-energy-to", "object": "YFP"},
         {"subject": "YFP", "relation": "reports-on", "object": "EGFR-GRB2 complex"}
       ]
     },
@@ -885,11 +997,9 @@ The FRET channel lists both fusion proteins. The donor and its partner have no r
 :::
 
 :::{dropdown} Self-labeling tag: HaloTag with an applied dye
+[S-BIAD8](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD8) includes single-molecule localization microscopy (SMLM) data of U2OS cells with the nucleoporin Nup96 endogenously tagged with, among others, HaloTag or SNAP-tag.
+HaloTag was labeled with several dyes; this example describes the Cy5 data (`U2OS-Nup96-Halo-Cy5`).
 
-[S-BIAD8](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD8) contains super-resolution images of U2OS cells with the nucleoporin Nup96 endogenously tagged with, among others, HaloTag or SNAP-tag.
-This example describes the HaloTag images labeled with Cy5.
-The tag is an entity without a role that links the dye to the tagged protein.
-The SNAP-tag images of the same dataset follow the same structure, with SNAP-tag and Alexa Fluor 647.
 
 ```json
 {
@@ -899,7 +1009,7 @@ The SNAP-tag images of the same dataset follow the same structure, with SNAP-tag
   "entities": [
     {"name": "Cy5", "role": "signal", "external_ids": ["CHEBI:37989"]},
     {"name": "HaloTag"},
-    {"name": "Nup96", "role": "target", "external_ids": ["uniprot:P52948"]},
+    {"name": "Nup96", "role": "target", "external_ids": ["uniprot.chain:PRO_0000019930"]},
     {"name": "nuclear pore", "role": "observed-entity", "external_ids": ["GO:0005643"]}
   ],
   "relationships": [
@@ -911,10 +1021,11 @@ The SNAP-tag images of the same dataset follow the same structure, with SNAP-tag
 ```
 :::
 
-:::{dropdown} Cell-specific genetically encoded metabolic sensor
 
-[S-BIAD2971](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD2971) contains confocal images of *Drosophila* testes expressing the lactate sensor CanlonicSF in somatic cells, in germ cells or ubiquitously.
-This example describes the sensor channel of the images with somatic (cyst cell) expression.
+:::{dropdown} Cell-specific genetically encoded ion sensor
+
+[S-BIAD1314](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD1314) contains calcium imaging of *Drosophila* larvae, including recordings of the calcium sensor GCaMP6s expressed in SeIN128, a descending GABAergic neuron.
+This example describes the GCaMP6s channel of those recordings (files named `72F11_Chrimson_4185_Gcamp_*`).
 The cell type is an entity without a role, linked to the sensor with `located-in`.
 
 ```json
@@ -922,19 +1033,18 @@ The cell type is an entity without a role, linked to the sensor with `located-in
   "channel": "5c98e1f7",
   "signal_type": "fluorescence",
   "labeling": ["genetically-encoded"],
+  "description": "GCaMP6s in SeIN128 axons, expressed with the split-Gal4 driver SS04185 (R54B01-Gal4.AD; R46E07-Gal4.DBD > 20xUAS-IVS-GCaMP6s). Recorded while Basin neurons are activated optogenetically. Fluorescence increases with intracellular calcium.",
   "entities": [
-    {"name": "CanlonicSF", "role": "signal"},
-    {"name": "lactate", "role": "observed-entity", "external_ids": ["CHEBI:24996"]},
-    {"name": "cyst cell of testis", "external_ids": ["FBbt:00004931"]}
+    {"name": "GCaMP6s", "role": "signal"},
+    {"name": "calcium ion", "role": "observed-entity", "external_ids": ["CHEBI:29108"]},
+    {"name": "SeIN128 neuron", "external_ids": ["FBbt:00053289"]}}
   ],
   "relationships": [
-    {"subject": "CanlonicSF", "relation": "reports-on", "object": "lactate"},
-    {"subject": "CanlonicSF", "relation": "located-in", "object": "cyst cell of testis"}
+    {"subject": "GCaMP6s", "relation": "reports-on", "object": "calcium ion"},
+    {"subject": "GCaMP6s", "relation": "located-in", "object": "SeIN128 neuron"}
   ]
 }
 ```
-:::
-
 #### Conversion from existing schemas (non-normative)
 
 `signal_type`, `labeling` and `description` allow channel metadata from DCA v0.2 and OPS 0.1.0 to be converted without loss, except as noted below.
