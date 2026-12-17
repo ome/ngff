@@ -212,11 +212,46 @@ Explicitly out of scope:
 - GitHub issue [ome/ngff#580](https://github.com/ome/ngff/issues/580).
 - 2026 OME-Zarr Hackathon in Zurich.
 
+## Implementation
+
+* See LLM-driven example implementations in Vizarr and the validator at [https://tiago.bio.br/rfc7-example](https://tiago.bio.br/rfc7-example)
+
+## Drawbacks, risks, alternatives, and unknowns (Recommended Header)
+
+### What are the costs of implementing this proposal?
+
+It adds complexity to the specification. Readers have costs to resolve channels by reference instead of index. Writers have costs to generate IDs and maintain them when subsetting or reordering axes.
+
+We consider that the long-term benefits of a standard way to attach metadata to channels outweigh the costs of implementation.
+
+### What other strategies might solve the same problem?
+
+We could add the metadata directly to axes. This would not work, however, when an implicit unary axis is present (e.g. the single channel of a `[y, x]` image). It would also not work for combinations of axes (e.g. time×channel).
+
+We could tackle "channel" as a single conceptual block, and include rendering and acquisition settings. This would, though, be less modular than have extensions annotate channel elements.
+
+We could keep referring to channels by their indices, the status quo. This was frowned upon by being somewhat brittle and error-prone.
+
+#### For RGB / color image data
+
+We could have a single channel element for an RGB image, instead of three channel elements for the R, G and B components. This would require a struct dtype, which is not widely supported in Zarr implementations. It could be added in a future RFC without breaking changes.
+
+### What questions still need to be resolved, or details iterated upon, to accept this proposal? Your answer to this is likely to evolve as the proposal evolves.
+
+RFC-8 and other interacting RFCs are still under discussion/refinement. The exact implementation details may be changed considerably.
+
+In particular, the governance and maintenance of extensions and traits is still to be consolidated.
+
+### Unknowns and open questions
+
+While the biochemical metadata extension is aligned with the Dynamic Cell Atlas and Optical Pooled Screens specifications, it is not yet clear whether it will be sufficient or practical for other use cases. We welcome feedback from the community.
+
+
 ## Prior art
 
 ### Xarray
 
-TBD
+The [xarray](https://xarray.pydata.org/) library for labeled arrays has a concept of coordinates that is somewhat similar to the `coordinates` block proposed here. It was mentioned multiple times in the RFC [scoping issue](https://github.com/ome/ngff/issues/580).
 
 ### Optical Pooled Screen Data Standard 0.1.0
 
