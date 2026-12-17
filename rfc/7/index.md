@@ -53,7 +53,7 @@ Researchers expect consistent displays of color and contrast.
 Reusers (human scientists and AI agents alike) benefit from rich provenance metadata ("which protein is being imaged here?").
 
 In OME-Zarr, an axis of type `channel` can carry information about many kinds of signal.
-Furthermore, other types of axes can benefit from a standard way to attach metadata to individual indices or index ranges.
+Furthermore, other types of axes can benefit from a standard way to attach metadata to individual indices.
 For example, richer metadata for the time axis would identify key moments in data acquisition ("there was a laser ablation at this point in time").
 
 Given all of this, we found the need to define a standard way to reference elements of axes, and to provide the minimal interoperability building blocks for the common needs of OME-Zarr users.
@@ -77,14 +77,11 @@ Referenced axes
 Element
 : One index along the referenced axes, or one combination of indices when several axes are listed, such as one channel or one channel×timepoint pair. All indices count along the highest-resolution array.
 
-Interval
-: A named, contiguous range of indices along one axis, from `start` (inclusive) to `stop` (exclusive), such as a developmental stage in a time-lapse.
-
 Coordinates object
-: An entry in the `coordinates` array of a multiscale's intrinsic coordinate system. It declares IDs for elements or intervals, inspired by xarray's coordinates.
+: An entry in the `coordinates` array of a multiscale's intrinsic coordinate system. It declares IDs for elements, inspired by xarray's coordinates.
 
 Trait
-: A metadata object that attaches meaning to elements, intervals or whole Coordinates objects by referencing their IDs, such as `biochemical_metadata` or `color_image`. See [RFC-8](rfcs:rfc8:abstract-structure-traits).
+: A metadata object that attaches meaning to elements or whole Coordinates objects by referencing their IDs, such as `biochemical_metadata` or `color_image`. See [RFC-8](rfcs:rfc8:abstract-structure-traits).
 
 Reference
 : A pointer to an object by its ID, following [RFC-8](rfcs:rfc8:reference-interface), optionally in another document. A plain ID string is enough when a field accepts only one reference type.
@@ -102,7 +99,7 @@ The intrinsic coordinate system of a multiscale MAY have a `coordinates` array. 
   {
     "type": "coordinates",
     "id": "b167dcde",
-    "referenced_axes": ["c_id"],
+    "referenced_axes": ["c"],
     "elements": [
       {"type": "channel", "id": "e5ffac50", "name": "DAPI"},
       {"type": "channel", "id": "01bd1e89", "name": "Lamin B1"}
@@ -158,7 +155,7 @@ The built-in `color_image` trait states that three channels together form one RG
 ```json
 {
   "type": "color_image",
-  "model": "RGB",
+  "model": "multi-channel-RGB",
   "components": {"R": "a1f03c27", "G": "5e9b21d4", "B": "c07d8e19"},
   "color_space": "srgb"
 }
@@ -291,21 +288,21 @@ The [RFC-8 Coordinate System interface](../8/index.md#coordinate-system-interfac
 | `"type"` | string | yes | Value MUST be `"coordinates"`. |
 | `"id"` | string | yes | MUST follow the RFC-8 ID rules and be unique within the document. |
 | `"name"` | string | no | Non-empty, human-readable. |
-| `"referenced_axes"` | array of strings | no, see [Binding](#binding) | Each value MUST be the name of an axis in the enclosing coordinate system. Values MUST NOT repeat. An empty array refers to an implicit unary axis. |
+| `"referenced_axes"` | array of strings | yes | Each value MUST be the name of an axis in the enclosing coordinate system. Values MUST NOT repeat. An empty array refers to an implicit unary axis. |
 | `"elements"` | array of Element objects | no | Laid out over the binding as defined below. |
 
 Rules:
 
 - A `coordinates` field MUST only appear in the intrinsic coordinate system of a multiscale. Other coordinate systems (e.g. outputs of coordinate transformations, scenes) MUST NOT declare it. They refer to elements in the multiscale's coordinate system through references.
 - Axis sizes, and all indices, refer to the highest-resolution array of the multiscale (the first entry of the data array).
--
+- Coordinates objects MAY contain fields not defined here (e.g. future binding fields).
+
 > [!NOTE]
 > Relaxing a MUST into a SHOULD is backwards-compatible change.
 > This means that in a minor version after 1.0, we can allow referencing other coordinate systems, should we need it.
 
 > [!NOTE]
-> Coordinates objects MAY contain fields not defined here (e.g. future binding fields).
-> This can be used, for example, to attach metadata to a struct data type in a backwards-compatible format
+> Fields not defined here can be used, for example, to attach metadata to a struct data type in a backwards-compatible format.
 
 #### Element object
 
@@ -325,25 +322,22 @@ Metadata about elements MUST be expressed in traits that reference elements by `
 
 #### Binding
 
-A Coordinates object MUST have exactly one binding field.
-This RFC defines one: `referenced_axes`.
+The `referenced_axes` field binds a Coordinates object to the axes it describes.
 
 > [!NOTE]
-> Future RFCs MAY define other binding fields.
-> Current validators should, in practice, consider `referenced_axes` as a MUST,
-> though the list may grow for later versions.
+> Future RFCs may define other binding fields and relax this requirement accordingly.
 
 #### How elements map onto `referenced_axes`
 
 | `referenced_axes` | Number of elements (when listed) | Element `i` describes |
 | - | - | - |
 | `[]` | exactly 1 | the implicit unary axis, i.e. the whole image (e.g. the single channel of a `[y, x]` image) |
-| `["c_id"]` | size of `c` | index `i` along `c` |
-| `["c_id", "t_id"]` | size of `c` × size of `t` | one combination of indices (see below) |
+| `["c"]` | size of `c` | index `i` along `c` |
+| `["c", "t"]` | size of `c` × size of `t` | one combination of indices (see below) |
 
 When `referenced_axes` lists more than one axis, the coordinates are defined for every combination of indices, iterating over the last axis first (as in nested loops, with the first axis as the outer loop).
 
-For example, with `referenced_axes: ["c_id", "t_id"]`, 2 channels and 3 timepoints:
+For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
 
 | Element `i` | `c` index | `t` index |
 | - | - | - |
@@ -378,26 +372,25 @@ A field that refers to one channel holds a Reference of type `channel`:
 
 
 ```jsonc
-"coordinate_system": { [
+"coordinate_system": {
   "type": "coordinate_system",
   "name": "intrinsic",
   "axes": [
-    {"name": "c", "id": "c_id", "type": "channel"},
-    {"name": "y", "id": "y_id", "type": "space"},
-    {"name": "x", "id": "x_id", "type": "space"}
+    {"name": "c", "type": "channel"},
+    {"name": "y", "type": "space"},
+    {"name": "x", "type": "space"}
   ],
 //...
 "coordinates": [
   {
     "type": "coordinates",
     "id": "b167dcde",
-    "referenced_axes": ["c_id"],
+    "referenced_axes": ["c"],
     "elements": [
       {"type": "channel", "id": "e5ffac50", "name": "DAPI"},
       {"type": "channel", "id": "01bd1e89", "name": "Lamin B1"}
     ]
   }
-]
 ]
 },
 //...
@@ -416,7 +409,7 @@ A trait that holds one value per element MAY reference a Coordinates object (Ref
 The values are then aligned with the elements of that Coordinates object, and can be stored either inline or in a Zarr array.
 
 Inline values are listed in element order: the `i`-th value belongs to the `i`-th element.
-The number of values MUST equal the number of elements.
+The number of values MUST equal the product of the sizes of the axes in `referenced_axes` (1 when empty).
 
 > [!NOTE]
 > The normalization statistics examples below are non-normative and
@@ -424,25 +417,25 @@ The number of values MUST equal the number of elements.
 > They are presented only to demonstrate the referencing mechanism
 
 ```jsonc
-"coordinate_system": { [
+"coordinate_system": {
   "type": "coordinate_system",
   "name": "intrinsic",
   "axes": [
-    {"name": "t", "id": "t_id", "type": "time"},
-    {"name": "c", "id": "c_id", "type": "channel"},
-    {"name": "y", "id": "y_id", "type": "space"},
-    {"name": "x", "id": "x_id", "type": "space"}
+    {"name": "t", "type": "time"},
+    {"name": "c", "type": "channel"},
+    {"name": "y", "type": "space"},
+    {"name": "x", "type": "space"}
   ],
 //...
 "coordinates": [
   {
     "type": "coordinates",
     "id": "7a1c4e02",
-    "referenced_axes": ["c_id", "t_id",],
+    "referenced_axes": ["c", "t"]
   }
 ]
 },
-// Considering a 2-channel, 3-timepoint image, the following inline values are aligned with the elements of `b167dcde` in element order:
+// Considering a 2-channel, 3-timepoint image, the following inline values are aligned with the elements of `7a1c4e02` in element order:
 {
   "type": "https://example.org/stats/normalization",
   "coordinates": "7a1c4e02",
@@ -450,10 +443,10 @@ The number of values MUST equal the number of elements.
 }
 ```
 
-When the amount of values is too large for an inlined JSON array, values can be provided in a Zarr arrays.
+When the amount of values is too large for an inlined JSON array, values can be provided in Zarr arrays.
 Zarr arrays are referenced with an RFC-8 Path of type `zarr`.
 
-For a Coordinates object with `elements`, the array's shape MUST equal the sizes of the axes in `referenced_axes`, in the same order.
+The array's shape MUST equal the sizes of the axes in `referenced_axes`, in the same order.
 The value for a combination of indices is then read directly at those indices, which is equivalent to the element order defined above.
 When `referenced_axes` is empty, the array MUST have shape `[1]`.
 
@@ -506,7 +499,7 @@ User stories:
 > [!NOTE]
 > The scenario of a single-channel RGB image is theoretically desirable
 > However, we do not know of current Zarr implementations that support struct dtypes, which would be needed in this scenario.
-> The spec update may be done in a follow-up RFC withou breaking changes.
+> The spec update may be done in a follow-up RFC without breaking changes.
 > For example, it could relax the MUST in `"model"` to accept a value `"single-channel-RGB"` and mapping `"components"` to a single Reference of type `channel`.
 
 #### Rules
@@ -521,7 +514,7 @@ User stories:
 ```json
 {
   "type": "color_image",
-  "model": "RGB",
+  "model": "multi-channel-RGB",
   "components": {"R": "a1f03c27", "G": "5e9b21d4", "B": "c07d8e19"},
   "color_space": "srgb"
 }
@@ -530,7 +523,7 @@ User stories:
 
 #### Future extensions
 
-Future versions can add values to `model` (e.g. `"RGBA"`), further `color_space` values (e.g. `"display-p3"`, `"a98-rgb"`), and fields for device-specific color profiles (e.g. ICC profiles).
+Future versions can add values to `model` (e.g. `"multi-channel-RGBA"`), further `color_space` values (e.g. `"display-p3"`, `"a98-rgb"`), and fields for device-specific color profiles (e.g. ICC profiles).
 Adding values or optional fields is a compatible change.
 
 ### Biochemical metadata
@@ -786,7 +779,7 @@ The FRET channel lists both fusion proteins. The donor and its partner have no r
       {
         "type": "coordinates",
         "id": "b167dcde",
-        "referenced_axes": ["c_id"],
+        "referenced_axes": ["c"],
         "elements": [
           {"type": "channel", "id": "d1a40c7e", "name": "DD"},
           {"type": "channel", "id": "8b52f9e3", "name": "DA"},
