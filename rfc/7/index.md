@@ -187,7 +187,7 @@ The mechanism for attaching channel-level metadata:
 The biochemical metadata extension:
 
 - MUST attach biochemical meaning to individual channels.
-- MUST be extensible to complex scenarios (e.g. FRET, SNAP/Halo tags, cell-specific genetically encoded metabolic sensors).
+- MUST be extensible to complex scenarios (e.g. FRET, SNAP/Halo tags, cell-specific genetically encoded metabolic sensors). See [Complex scenarios](#complex-scenarios) for worked examples.
 - SHOULD describe the chemical entities producing the signal (e.g. fluorophores).
 - SHOULD describe the biological entities the signal targets (e.g. protein, organelle, process).
 - SHOULD support ontology and database identifiers for these entities.
@@ -764,6 +764,142 @@ The values of `role`, `relation`, `signal_type` and `labeling` are extension poi
 ```
 :::
 
+##### Complex scenarios
+
+These examples describe channels of real datasets in the [BioImage Archive](https://www.ebi.ac.uk/bioimage-archive/).
+The channel IDs are illustrative, as the archived files are not OME-Zarr.
+
+:::{dropdown} FRET: interaction between two tagged proteins
+
+[S-BIAD2406](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD2406) contains FRET images of A549 cells co-expressing CFP-EGFR and YFP-GRB2.
+Each field has a donor (`DD`), a FRET (`DA`) and an acceptor (`AA`) image, shown here as three channels of one image.
+The FRET channel lists both fusion proteins. The donor and its partner have no role, as the detected signal comes from the acceptor.
+
+> [!NOTE]
+> The built-in relations do not cover energy transfer, so the example uses a custom relation.
+> "https://example.org/fret/transfers-energy-to" is a mock-up, see [extension mechanism](#extending-the-vocabulary).
+
+```jsonc
+{
+//...
+    "coordinates": [
+      {
+        "type": "coordinates",
+        "id": "b167dcde",
+        "referenced_axes": ["c_id"],
+        "elements": [
+          {"type": "channel", "id": "d1a40c7e", "name": "DD"},
+          {"type": "channel", "id": "8b52f9e3", "name": "DA"},
+          {"type": "channel", "id": "36e7d0ab", "name": "AA"}
+        ]
+      }
+    ]
+//...
+},
+//...
+{
+  "type": "biochemical_metadata",
+  "channel_info": [
+    {
+      "channel": "d1a40c7e",
+      "signal_type": "fluorescence",
+      "labeling": ["genetically-encoded"],
+      "description": "DD: donor excitation, donor emission",
+      "entities": [
+        {"name": "CFP", "role": "signal"},
+        {"name": "EGFR", "role": "target", "external_ids": ["uniprot:P00533"]}
+      ],
+      "relationships": [
+        {"subject": "CFP", "relation": "fused-to", "object": "EGFR"}
+      ]
+    },
+    {
+      "channel": "8b52f9e3",
+      "signal_type": "fluorescence",
+      "labeling": ["genetically-encoded"],
+      "description": "DA: donor excitation, acceptor emission; not corrected for spectral bleed-through",
+      "entities": [
+        {"name": "YFP", "role": "signal"},
+        {"name": "GRB2", "role": "target", "external_ids": ["uniprot:P62993"]},
+        {"name": "CFP"},
+        {"name": "EGFR", "external_ids": ["uniprot:P00533"]},
+        {"name": "EGFR-GRB2 complex", "role": "observed-entity", "external_ids": ["GO:0070436"]}
+      ],
+      "relationships": [
+        {"subject": "CFP", "relation": "fused-to", "object": "EGFR"},
+        {"subject": "YFP", "relation": "fused-to", "object": "GRB2"},
+        {"subject": "CFP", "relation": "https://example.org/fret/transfers-energy-to", "object": "YFP"},
+        {"subject": "YFP", "relation": "reports-on", "object": "EGFR-GRB2 complex"}
+      ]
+    },
+    {
+      "channel": "36e7d0ab",
+      "signal_type": "fluorescence",
+      "labeling": ["genetically-encoded"],
+      "description": "AA: acceptor excitation, acceptor emission",
+      "entities": [
+        {"name": "YFP", "role": "signal"},
+        {"name": "GRB2", "role": "target", "external_ids": ["uniprot:P62993"]}
+      ],
+      "relationships": [
+        {"subject": "YFP", "relation": "fused-to", "object": "GRB2"}
+      ]
+    }
+  ]
+}
+```
+:::
+
+:::{dropdown} Self-labeling tag: HaloTag with an applied dye
+
+[S-BIAD8](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD8) contains super-resolution images of U2OS cells with the nucleoporin Nup96 endogenously tagged with, among others, HaloTag or SNAP-tag.
+This example describes the HaloTag images labeled with Cy5.
+The tag is an entity without a role that links the dye to the tagged protein.
+The SNAP-tag images of the same dataset follow the same structure, with SNAP-tag and Alexa Fluor 647.
+
+```json
+{
+  "channel": "f20b6d94",
+  "signal_type": "fluorescence",
+  "labeling": ["genetically-encoded", "dye"],
+  "entities": [
+    {"name": "Cy5", "role": "signal", "external_ids": ["CHEBI:37989"]},
+    {"name": "HaloTag"},
+    {"name": "Nup96", "role": "target", "external_ids": ["uniprot:P52948"]},
+    {"name": "nuclear pore", "role": "observed-entity", "external_ids": ["GO:0005643"]}
+  ],
+  "relationships": [
+    {"subject": "Cy5", "relation": "labels", "object": "HaloTag"},
+    {"subject": "HaloTag", "relation": "fused-to", "object": "Nup96"},
+    {"subject": "Nup96", "relation": "located-in", "object": "nuclear pore"}
+  ]
+}
+```
+:::
+
+:::{dropdown} Cell-specific genetically encoded metabolic sensor
+
+[S-BIAD2971](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD2971) contains confocal images of *Drosophila* testes expressing the lactate sensor CanlonicSF in somatic cells, in germ cells or ubiquitously.
+This example describes the sensor channel of the images with somatic (cyst cell) expression.
+The cell type is an entity without a role, linked to the sensor with `located-in`.
+
+```json
+{
+  "channel": "5c98e1f7",
+  "signal_type": "fluorescence",
+  "labeling": ["genetically-encoded"],
+  "entities": [
+    {"name": "CanlonicSF", "role": "signal"},
+    {"name": "lactate", "role": "observed-entity", "external_ids": ["CHEBI:24996"]},
+    {"name": "cyst cell of testis", "external_ids": ["FBbt:00004931"]}
+  ],
+  "relationships": [
+    {"subject": "CanlonicSF", "relation": "reports-on", "object": "lactate"},
+    {"subject": "CanlonicSF", "relation": "located-in", "object": "cyst cell of testis"}
+  ]
+}
+```
+:::
 
 #### Conversion from existing schemas (non-normative)
 
