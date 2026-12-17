@@ -83,8 +83,8 @@ Coordinates object
 Trait
 : A metadata object that attaches meaning to elements or whole Coordinates objects by referencing their IDs, such as `biochemical_metadata` or `color_image`. See [RFC-8](rfcs:rfc8:abstract-structure-traits).
 
-Reference
-: A pointer to an object by its ID, following [RFC-8](rfcs:rfc8:reference-interface), optionally in another document. A plain ID string is enough when a field accepts only one reference type.
+Locator
+: A pointer to an object, following the [RFC-8 `Locator` interface](rfcs:rfc8:locator-interface). A plain ID string is enough when a field accepts only one object type and the object is in the same document.
 
 ### Proposal (short form)
 
@@ -268,20 +268,22 @@ New binding fields would need to be introduced through future RFCs as compatible
 
 ### The `coordinates` block
 
-We propose a `coordinates` block in the `ome` metadata, inside the Coordinate System interface.
+We propose a `coordinates` block in the `ome` metadata, inside the `coordinate_system` Declaration type.
 
-#### Coordinate System interface
+#### `coordinate_system` Declaration type
 
 > [!NOTE]
 > We welcome reviewer feedback on whether to have the "coordinates" object as an independent trait
 > In that case, it would reference the intrinsic coordinate system
 
 
-The [RFC-8 Coordinate System interface](../8/index.md#coordinate-system-interface) gains one row:
+The [RFC-8 `coordinate_system` Declaration type](rfcs:rfc8:coordinate-system) gains one row:
 
 | `"coordinates"` | array of Coordinates objects | no | Value MUST be an array of Coordinates objects, as defined below. MUST NOT be present in coordinate systems other than the intrinsic coordinate system of a multiscale. |
 
 #### Coordinates object
+
+Coordinates objects conform to the [RFC-8 `Declaration` interface](rfcs:rfc8:declaration-interface).
 
 | Field | Type | Required? | Notes |
 | - | - | - | - |
@@ -295,6 +297,7 @@ Rules:
 
 - A `coordinates` field MUST only appear in the intrinsic coordinate system of a multiscale. Other coordinate systems (e.g. outputs of coordinate transformations, scenes) MUST NOT declare it. They refer to elements in the multiscale's coordinate system through references.
 - Axis sizes, and all indices, refer to the highest-resolution array of the multiscale (the first entry of the data array).
+- An element MUST NOT have more than one ID. Two Coordinates objects that list `elements` MUST NOT reference the same set of axes, regardless of their order.
 - Coordinates objects MAY contain fields not defined here (e.g. future binding fields).
 
 > [!NOTE]
@@ -307,6 +310,7 @@ Rules:
 #### Element object
 
 An element is one index, or one combination of indices, along the axes listed in `referenced_axes`.
+Element objects conform to the [RFC-8 `Declaration` interface](rfcs:rfc8:declaration-interface).
 
 | Field | Type | Required? | Notes |
 | - | - | - | - |
@@ -351,21 +355,23 @@ For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
 
 ### Referencing elements and coordinates
 
-Traits and extensions reference the objects declared in a Coordinates object using the [Reference interface of RFC-8](rfcs:rfc8:reference-interface).
-The `type` of a Reference MUST equal the `type` of the object it references:
+Traits and extensions reference the objects declared in a Coordinates object using the [`Locator` interface of RFC-8](rfcs:rfc8:locator-interface).
+The field that holds the locator defines which object types it accepts.
+This RFC defines the following object types:
 
-| Reference `type` | Refers to |
+| Object type | Declared by |
 | - | - |
 | `channel` | an Element object of type `channel` |
 | `element` | an Element object of type `element` |
 | `coordinates` | a Coordinates object |
 
-When a trait field accepts only one reference type, a plain ID string MAY be used as shorthand.
-Otherwise the full Reference form is required.
+Where a field defined by this RFC accepts only one object type, a plain ID string MAY be used for an object in the same document.
+`"<id>"` is equivalent to `{"steps": [{"type": "id", "id": "<id>"}]}`.
+Otherwise the full locator is required.
 
 #### Single elements
 
-A field that refers to one channel holds a Reference of type `channel`:
+A field that refers to one channel holds a locator to an object of type `channel` (or its ID shorthand):
 
 > [!NOTE]
 > For a normative application, see the [biochemical metadata](#biochemical-metadata) trait below.
@@ -405,7 +411,7 @@ A field that refers to one channel holds a Reference of type `channel`:
 
 #### Whole coordinate sets
 
-A trait that holds one value per element MAY reference a Coordinates object (Reference of type `coordinates`) instead of referencing each element.
+A trait that holds one value per element MAY reference a Coordinates object (with a locator to an object of type `coordinates`, or its ID shorthand where allowed) instead of referencing each element.
 The values are then aligned with the elements of that Coordinates object, and can be stored either inline or in a Zarr array.
 
 Inline values are listed in element order: the `i`-th value belongs to the `i`-th element.
@@ -438,13 +444,13 @@ The number of values MUST equal the product of the sizes of the axes in `referen
 // Considering a 2-channel, 3-timepoint image, the following inline values are aligned with the elements of `7a1c4e02` in element order:
 {
   "type": "https://example.org/stats/normalization",
-  "coordinates": "7a1c4e02",
+  "coordinates": {"steps": [{"type": "id", "id": "7a1c4e02"}]},
   "values": {"mean": [412.0, 422.0, 442.0, 360.5, 380.5,  320.5], "std": [88.1,  86.1, 83.1,75.3, 72.3,  65.4]}
 }
 ```
 
 When the amount of values is too large for an inlined JSON array, values can be provided in Zarr arrays.
-Zarr arrays are referenced with an RFC-8 Path of type `zarr`.
+Zarr arrays are referenced with an RFC-8 locator that locates a Zarr array.
 
 The array's shape MUST equal the sizes of the axes in `referenced_axes`, in the same order.
 The value for a combination of indices is then read directly at those indices, which is equivalent to the element order defined above.
@@ -453,17 +459,17 @@ When `referenced_axes` is empty, the array MUST have shape `[1]`.
 ```json
 {
   "type": "https://example.org/stats/normalization",
-  "coordinates": "7a1c4e02",
+  "coordinates": {"steps": [{"type": "id", "id": "7a1c4e02"}]},
   "values": {
-    "mean": {"type": "zarr", "format": "relative", "href": "./stats/mean"},
-    "std":  {"type": "zarr", "format": "relative", "href": "./stats/std"}
+    "mean": {"steps": [{"type": "zarr", "path": "./stats/mean"}]},
+    "std":  {"steps": [{"type": "zarr", "path": "./stats/std"}]}
   }
 }
 ```
 #### Resolution
 
-References are resolved as defined in [RFC-8](rfcs:rfc8:reference-interface-resolution).
-An unresolvable reference SHOULD invalidate only the entry or field that holds it. Readers SHOULD warn.
+Locators are resolved as defined in [RFC-8](rfcs:rfc8:locator-interface-resolution).
+Implementations MUST report an error for an unresolvable locator. The error SHOULD invalidate only the entry or field that holds it.
 
 #### Subsetting and reordering
 
@@ -492,7 +498,7 @@ User stories:
 | - | - | - | - |
 | `"type"` | string | yes | Value MUST be `"color_image"`. |
 | `"model"` | string | yes | Value MUST be `"multi-channel-RGB"`. |
-| `"components"` | object | yes | If "model" is "multi-channel-RGB", it maps the fields `"R"`, `"G"` and `"B"` each to a Reference of type `channel`, corresponding to the red, green and blue components of the color image.|
+| `"components"` | object | yes | If "model" is "multi-channel-RGB", it maps the fields `"R"`, `"G"` and `"B"` each to a locator to an object of type `channel` (or its ID shorthand), corresponding to the red, green and blue components of the color image.|
 | `"color_space"` | string | no | One of `"srgb"`, `"srgb-linear"` or `"unknown"`, with the meanings of the [CSS Color Level 4](https://www.w3.org/TR/css-color-4/#predefined) predefined color spaces of the same name. When absent, the color space is unknown. |
 
 
@@ -500,7 +506,7 @@ User stories:
 > The scenario of a single-channel RGB image is theoretically desirable
 > However, we do not know of current Zarr implementations that support struct dtypes, which would be needed in this scenario.
 > The spec update may be done in a follow-up RFC without breaking changes.
-> For example, it could relax the MUST in `"model"` to accept a value `"single-channel-RGB"` and mapping `"components"` to a single Reference of type `channel`.
+> For example, it could relax the MUST in `"model"` to accept a value `"single-channel-RGB"` and mapping `"components"` to a single locator to an object of type `channel` (or its ID shorthand).
 
 #### Rules
 
@@ -559,7 +565,7 @@ Readers that don't support the trait MAY ignore it; the pixel data keeps its mea
 
 | Field | Type | Required? | Notes |
 | - | - | - | - |
-| `"channel"` | Reference | yes | RFC-8 Reference to a coordinate element of type `channel`. |
+| `"channel"` | locator or string | yes | Locator to an object of type `channel` (or its ID shorthand). |
 | `"entities"` | array of Entity objects | yes | The entities involved in producing and interpreting the signal. MAY be empty. |
 | `"relationships"` | array of Relationship objects | no | Relations between entities of this entry. |
 | `"signal_type"` | string | no | How the specimen produces the signal. See [Signal types](#signal-types). |
