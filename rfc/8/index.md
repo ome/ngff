@@ -1217,7 +1217,7 @@ For example, a collection that includes the multiscale stored in the Zarr group 
 ]
 ```
 
-(coordinate-transformations)=
+(rfcs:rfc8:coordinate-transformations)=
 #### Coordinate transformations
 
 Coordinate systems and transformations can be stored in three locations:
