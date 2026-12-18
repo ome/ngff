@@ -72,19 +72,19 @@ Implicit unary axis
 : An axis of size 1 that the array does not store, such as the single channel of a `[y, x]` image. It is referenced with `referenced_axes: []`.
 
 Referenced axes
-: The axes that a Coordinates object describes, listed in `referenced_axes`.
+: The axes that an Axis Elements object describes, listed in `referenced_axes`.
 
 Element
 : One index along the referenced axes, or one combination of indices when several axes are listed, such as one channel or one channel×timepoint pair. All indices count along the highest-resolution array.
 
-Coordinates object
-: An entry in the `coordinates` array of a multiscale's intrinsic coordinate system. It declares IDs for elements, inspired by xarray's coordinates.
+Axis Elements object
+: An entry in the `axis_elements` array of a multiscale's intrinsic coordinate system. It declares IDs for elements, inspired by xarray's coordinates.
 
 Trait
-: A metadata object that attaches meaning to elements or whole Coordinates objects by referencing their IDs, such as `biochemical_metadata` or `color_image`. See [RFC-8](rfcs:rfc8:abstract-structure-traits).
+: A metadata object that attaches meaning to elements or whole Axis Elements objects by referencing their IDs, such as `biochemical_metadata` or `color_image`. See [RFC-8](rfcs:rfc8:abstract-structure-traits).
 
 Locator
-: A pointer to an object, following the [RFC-8 `Locator` interface](rfcs:rfc8:locator-interface). A plain ID string is enough when a field accepts only one object type and the object is in the same document.
+: A pointer to an object, following the [RFC-8 `Locator` interface](rfcs:rfc8:locator-interface).
 
 ### Proposal (short form)
 
@@ -92,12 +92,12 @@ The [Extended proposal](#extended-proposal) gives the full definitions, and work
 
 #### 1. Identifying channels
 
-The intrinsic coordinate system of a multiscale MAY have a `coordinates` array. Each entry gives IDs to the elements of one or more axes, here the channels:
+The intrinsic coordinate system of a multiscale MAY have an `axis_elements` array. Each entry gives IDs to the elements of one or more axes, here the channels:
 
 ```
-"coordinates": [
+"axis_elements": [
   {
-    "type": "coordinates",
+    "type": "axis_elements",
     "id": "b167dcde",
     "referenced_axes": ["c"],
     "elements": [
@@ -128,14 +128,14 @@ The current roles are: `signal`, `target` and `observed-entity`
   "type": "biochemical_metadata",
   "channel_info": [
     {
-      "channel": "e5ffac50",
+      "channel_ref": {"steps": [{"type": "id", "id": "e5ffac50"}]},
       "entities": [
         {"name": "DAPI", "role": "signal", "external_ids": ["CHEBI:51231"]},
         {"name": "nucleus", "role": "observed-entity", "external_ids": ["GO:0005634"]}
       ]
     },
     {
-      "channel": "01bd1e89",
+      "channel_ref": {"steps": [{"type": "id", "id": "01bd1e89"}]},
       "entities": [
         {"name": "Alexa Fluor 555", "role": "signal"},
         {"name": "Lamin B1", "role": "target", "external_ids": ["uniprot:P20700"]},
@@ -149,15 +149,23 @@ The current roles are: `signal`, `target` and `observed-entity`
 
 #### 4. Color images
 
-The built-in `color_image` trait states that three channels together form one RGB image, so that readers can show it in true color. It maps `R`, `G` and `B` to channel IDs, and can name the color space. It may be extended to support ICC profiles in the future.
+The built-in `color_image` trait states that three channels together form one RGB image, so that readers can show it in true color. Each entry of its `images` list maps `R`, `G` and `B` to channels and can name the color space. It may be extended to support ICC profiles in the future.
 
 
 ```json
 {
   "type": "color_image",
-  "model": "multi-channel-RGB",
-  "components": {"R": "a1f03c27", "G": "5e9b21d4", "B": "c07d8e19"},
-  "color_space": "srgb"
+  "images": [
+    {
+      "model": "multi-channel-RGB",
+      "components": {
+        "R": {"steps": [{"type": "id", "id": "a1f03c27"}]},
+        "G": {"steps": [{"type": "id", "id": "5e9b21d4"}]},
+        "B": {"steps": [{"type": "id", "id": "c07d8e19"}]}
+      },
+      "color_space": "srgb"
+    }
+  ]
 }
 
 ```
@@ -251,7 +259,7 @@ While the biochemical metadata extension is aligned with the Dynamic Cell Atlas 
 
 ### Xarray
 
-The [xarray](https://xarray.pydata.org/) library for labeled arrays has a concept of coordinates that is somewhat similar to the `coordinates` block proposed here. It was mentioned multiple times in the RFC [scoping issue](https://github.com/ome/ngff/issues/580).
+The [xarray](https://xarray.pydata.org/) library for labeled arrays has a concept of coordinates that is somewhat similar to the `axis_elements` block proposed here. It was mentioned multiple times in the RFC [scoping issue](https://github.com/ome/ngff/issues/580).
 
 ### Optical Pooled Screen Data Standard 0.1.0
 
@@ -301,28 +309,28 @@ New binding fields would need to be introduced through future RFCs as compatible
 
 ## Extended proposal
 
-### The `coordinates` block
+### The `axis_elements` block
 
-We propose a `coordinates` block in the `ome` metadata, inside the `coordinate_system` Declaration type.
+We propose an `axis_elements` block in the `ome` metadata, inside the `coordinate_system` Declaration type.
 
 #### `coordinate_system` Declaration type
 
 > [!NOTE]
-> We welcome reviewer feedback on whether to have the "coordinates" object as an independent trait
+> We welcome reviewer feedback on whether to have the "axis_elements" object as an independent trait
 > In that case, it would reference the intrinsic coordinate system
 
 
 The [RFC-8 `coordinate_system` Declaration type](rfcs:rfc8:coordinate-system) gains one row:
 
-| `"coordinates"` | array of Coordinates objects | no | Value MUST be an array of Coordinates objects, as defined below. MUST NOT be present in coordinate systems other than the intrinsic coordinate system of a multiscale. |
+| `"axis_elements"` | array of Axis Elements objects | no | Value MUST be an array of Axis Elements objects, as defined below. MUST NOT be present in coordinate systems other than the intrinsic coordinate system of a multiscale. |
 
-#### Coordinates object
+#### Axis Elements object
 
-Coordinates objects conform to the [RFC-8 `Declaration` interface](rfcs:rfc8:declaration-interface).
+Axis Elements objects conform to the [RFC-8 `Declaration` interface](rfcs:rfc8:declaration-interface).
 
 | Field | Type | Required? | Notes |
 | - | - | - | - |
-| `"type"` | string | yes | Value MUST be `"coordinates"`. |
+| `"type"` | string | yes | Value MUST be `"axis_elements"`. |
 | `"id"` | string | yes | MUST follow the RFC-8 ID rules and be unique within the document. |
 | `"name"` | string | no | Non-empty, human-readable. |
 | `"referenced_axes"` | array of strings | yes | Each value MUST be the name of an axis in the enclosing coordinate system. Values MUST NOT repeat. An empty array refers to an implicit unary axis. |
@@ -330,10 +338,10 @@ Coordinates objects conform to the [RFC-8 `Declaration` interface](rfcs:rfc8:dec
 
 Rules:
 
-- A `coordinates` field MUST only appear in the intrinsic coordinate system of a multiscale. Other coordinate systems (e.g. outputs of coordinate transformations, scenes) MUST NOT declare it. They refer to elements in the multiscale's coordinate system through references.
+- An `axis_elements` field MUST only appear in the intrinsic coordinate system of a multiscale. Other coordinate systems (e.g. outputs of coordinate transformations, scenes) MUST NOT declare it. They refer to elements in the multiscale's coordinate system through references.
 - Axis sizes, and all indices, refer to the highest-resolution array of the multiscale (the first entry of the data array).
-- An element MUST NOT have more than one ID. Two Coordinates objects that list `elements` MUST NOT reference the same set of axes, regardless of their order.
-- Coordinates objects MAY contain fields not defined here (e.g. future binding fields).
+- An element MUST NOT have more than one ID. Two Axis Elements objects that list `elements` MUST NOT reference the same set of axes, regardless of their order.
+- Axis Elements objects MAY contain fields not defined here (e.g. future binding fields).
 
 > [!NOTE]
 > Relaxing a MUST into a SHOULD is backwards-compatible change.
@@ -359,9 +367,30 @@ It MUST NOT be `"channel"` if the image has an axis of type `channel`.
 Element objects MUST NOT contain fields other than those listed above.
 Metadata about elements MUST be expressed in traits that reference elements by `id`.
 
+#### Type tiers
+
+As required by [RFC-8](rfcs:rfc8:type-tiers), this RFC states the tier of each type it defines:
+
+> [!NOTE]
+> Should the tier be "recommended" or "core" for each? Opinions are welcome.
+
+| Type name | Type of… | Tier |
+| - | - | - |
+| `axis_elements` | Declaration (Axis Elements object) | Recommended type |
+| `channel` | Declaration (Element object) | Recommended type |
+| `element` | Declaration (Element object) | Recommended type |
+| `color_image` | Trait | Recommended type |
+| `biochemical_metadata` | Trait | Optional type |
+
+> [!NOTE]
+> The Axis object already defines a type `"channel" for a different kind of object, namely the axis holding channels
+> Opinions are welcome on how to resolve this naming conflict, including whether to resolve it at all.
+> A solution would be changing the Axes type to `"channels"`, but that would be a breaking change.
+
+
 #### Binding
 
-The `referenced_axes` field binds a Coordinates object to the axes it describes.
+The `referenced_axes` field binds an Axis Elements object to the axes it describes.
 
 > [!NOTE]
 > Future RFCs may define other binding fields and relax this requirement accordingly.
@@ -374,7 +403,7 @@ The `referenced_axes` field binds a Coordinates object to the axes it describes.
 | `["c"]` | size of `c` | index `i` along `c` |
 | `["c", "t"]` | size of `c` × size of `t` | one combination of indices (see below) |
 
-When `referenced_axes` lists more than one axis, the coordinates are defined for every combination of indices, iterating over the last axis first (as in nested loops, with the first axis as the outer loop).
+When `referenced_axes` lists more than one axis, the elements are defined for every combination of indices, iterating over the last axis first (as in nested loops, with the first axis as the outer loop).
 
 For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
 
@@ -388,9 +417,9 @@ For example, with `referenced_axes: ["c", "t"]`, 2 channels and 3 timepoints:
 | 5 | 1 | 2 |
 
 
-### Referencing elements and coordinates
+### Referencing elements and axis elements
 
-Traits and extensions reference the objects declared in a Coordinates object using the [`Locator` interface of RFC-8](rfcs:rfc8:locator-interface).
+Traits and extensions reference the objects declared in an Axis Elements object using the [`Locator` interface of RFC-8](rfcs:rfc8:locator-interface).
 The field that holds the locator defines which object types it accepts.
 This RFC defines the following object types:
 
@@ -398,15 +427,16 @@ This RFC defines the following object types:
 | - | - |
 | `channel` | an Element object of type `channel` |
 | `element` | an Element object of type `element` |
-| `coordinates` | a Coordinates object |
+| `axis_elements` | an Axis Elements object |
 
-Where a field defined by this RFC accepts only one object type, a plain ID string MAY be used for an object in the same document.
-`"<id>"` is equivalent to `{"steps": [{"type": "id", "id": "<id>"}]}`.
-Otherwise the full locator is required.
+Fields defined by this RFC always hold a full locator object, as RFC-8 requires. An object in the same document is located with a single `id` step, e.g. `{"steps": [{"type": "id", "id": "<id>"}]}`.
+
+> [!NOTE]
+> RFC-8 lists a plain ID string shorthand for locators as an open question. If RFC-8 adopts it, the locator fields of this RFC accept it too.
 
 #### Single elements
 
-A field that refers to one channel holds a locator to an object of type `channel` (or its ID shorthand):
+A field that refers to one channel holds a locator to an object of type `channel`:
 
 > [!NOTE]
 > For a normative application, see the [biochemical metadata](#biochemical-metadata) trait below.
@@ -415,6 +445,7 @@ A field that refers to one channel holds a locator to an object of type `channel
 ```jsonc
 "coordinate_system": {
   "type": "coordinate_system",
+  "id": "c0a9f3b1",
   "name": "intrinsic",
   "axes": [
     {"name": "c", "type": "channel"},
@@ -422,9 +453,9 @@ A field that refers to one channel holds a locator to an object of type `channel
     {"name": "x", "type": "space"}
   ],
 //...
-"coordinates": [
+"axis_elements": [
   {
-    "type": "coordinates",
+    "type": "axis_elements",
     "id": "b167dcde",
     "referenced_axes": ["c"],
     "elements": [
@@ -438,16 +469,17 @@ A field that refers to one channel holds a locator to an object of type `channel
 {
   "type": "biochemical_metadata",
   "channel_info": [
-    {"channel": "01bd1e89", "entities": [{"name": "Lamin B1", "role": "target", "external_ids": ["uniprot:P20700"]}]},
-    {"channel": "e5ffac50", "entities": [{"name": "nuclei", "role": "observed-entity", "external_ids": ["GO:0005634"]}]}
+    {"channel_ref": {"steps": [{"type": "id", "id": "01bd1e89"}]}, "entities": [{"name": "Lamin B1", "role": "target", "external_ids": ["uniprot:P20700"]}]},
+    {"channel_ref": {"steps": [{"type": "id", "id": "e5ffac50"}]}, "entities": [{"name": "nuclei", "role": "observed-entity", "external_ids": ["GO:0005634"]}]}
   ]
 }
 ```
 
 #### Whole coordinate sets
 
-A trait that holds one value per element MAY reference a Coordinates object (with a locator to an object of type `coordinates`, or its ID shorthand where allowed) instead of referencing each element.
-The values are then aligned with the elements of that Coordinates object, and can be stored either inline or in a Zarr array.
+A trait that holds one value per element MAY reference an Axis Elements object (with a locator to an object of type `axis_elements`) instead of referencing each element.
+The values are then aligned with the elements of that Axis Elements object, and can be stored either inline or in a Zarr array.
+RFC-8 recommends naming locator fields `ref`. Such a trait names the field `axis_elements` instead, under RFC-8's exception for clearer names: the trait can hold other locators too (e.g. to Zarr arrays of values), and the name says what the field locates.
 
 Inline values are listed in element order: the `i`-th value belongs to the `i`-th element.
 The number of values MUST equal the product of the sizes of the axes in `referenced_axes` (1 when empty).
@@ -455,11 +487,13 @@ The number of values MUST equal the product of the sizes of the axes in `referen
 > [!NOTE]
 > The normalization statistics examples below are non-normative and
 > "https://example.org/stats/normalization" is a mock-up.
-> They are presented only to demonstrate the referencing mechanism
+> They are presented only to demonstrate the referencing mechanism.
+> The `extension_manifest` that RFC-8 requires for a custom trait type is omitted for brevity.
 
 ```jsonc
 "coordinate_system": {
   "type": "coordinate_system",
+  "id": "9d2e6a70",
   "name": "intrinsic",
   "axes": [
     {"name": "t", "type": "time"},
@@ -468,9 +502,9 @@ The number of values MUST equal the product of the sizes of the axes in `referen
     {"name": "x", "type": "space"}
   ],
 //...
-"coordinates": [
+"axis_elements": [
   {
-    "type": "coordinates",
+    "type": "axis_elements",
     "id": "7a1c4e02",
     "referenced_axes": ["c", "t"]
   }
@@ -479,7 +513,7 @@ The number of values MUST equal the product of the sizes of the axes in `referen
 // Considering a 2-channel, 3-timepoint image, the following inline values are aligned with the elements of `7a1c4e02` in element order:
 {
   "type": "https://example.org/stats/normalization",
-  "coordinates": {"steps": [{"type": "id", "id": "7a1c4e02"}]},
+  "axis_elements_ref": {"steps": [{"type": "id", "id": "7a1c4e02"}]},
   "values": {"mean": [412.0, 422.0, 442.0, 360.5, 380.5,  320.5], "std": [88.1,  86.1, 83.1,75.3, 72.3,  65.4]}
 }
 ```
@@ -494,7 +528,7 @@ When `referenced_axes` is empty, the array MUST have shape `[1]`.
 ```json
 {
   "type": "https://example.org/stats/normalization",
-  "coordinates": {"steps": [{"type": "id", "id": "7a1c4e02"}]},
+  "axis_elements_ref": {"steps": [{"type": "id", "id": "7a1c4e02"}]},
   "values": {
     "mean": {"steps": [{"type": "zarr", "path": "./stats/mean"}]},
     "std":  {"steps": [{"type": "zarr", "path": "./stats/std"}]}
@@ -532,8 +566,14 @@ User stories:
 | Field | Type | Required? | Notes |
 | - | - | - | - |
 | `"type"` | string | yes | Value MUST be `"color_image"`. |
+| `"images"` | array of Color Image objects | yes | One entry per color image of the node. MUST NOT be empty. |
+
+#### Color Image object
+
+| Field | Type | Required? | Notes |
+| - | - | - | - |
 | `"model"` | string | yes | Value MUST be `"multi-channel-RGB"`. |
-| `"components"` | object | yes | If "model" is "multi-channel-RGB", it maps the fields `"R"`, `"G"` and `"B"` each to a locator to an object of type `channel` (or its ID shorthand), corresponding to the red, green and blue components of the color image.|
+| `"components"` | object | yes | If "model" is "multi-channel-RGB", it maps the fields `"R"`, `"G"` and `"B"` each to a locator to an object of type `channel`, corresponding to the red, green and blue components of the color image.|
 | `"color_space"` | string | no | One of `"srgb"`, `"srgb-linear"` or `"unknown"`, with the meanings of the [CSS Color Level 4](https://www.w3.org/TR/css-color-4/#predefined) predefined color spaces of the same name. When absent, the color space is unknown. |
 
 
@@ -541,12 +581,12 @@ User stories:
 > The scenario of a single-channel RGB image is theoretically desirable
 > However, we do not know of current Zarr implementations that support struct dtypes, which would be needed in this scenario.
 > The spec update may be done in a follow-up RFC without breaking changes.
-> For example, it could relax the MUST in `"model"` to accept a value `"single-channel-RGB"` and mapping `"components"` to a single locator to an object of type `channel` (or its ID shorthand).
+> For example, it could relax the MUST in `"model"` to accept a value `"single-channel-RGB"` and mapping `"components"` to a single locator to an object of type `channel`.
 
 #### Rules
 
 - Components are display values. Readers SHOULD display them with one shared window covering the full range of the data type, unless separate rendering metadata specifies otherwise.
-- A node MAY carry several `color_image` traits, one per color image.
+- A node MUST NOT carry more than one `color_image` trait, as RFC-8 forbids two traits of the same type in one `traits` array. A node with several color images lists them all in `images`.
 - Readers that do not support this trait MAY display the referenced channels individually. The pixel values keep their meaning either way.
 - Readers SHOULD treat an unrecognized `color_space` value as `"unknown"`.
 
@@ -555,9 +595,17 @@ User stories:
 ```json
 {
   "type": "color_image",
-  "model": "multi-channel-RGB",
-  "components": {"R": "a1f03c27", "G": "5e9b21d4", "B": "c07d8e19"},
-  "color_space": "srgb"
+  "images": [
+    {
+      "model": "multi-channel-RGB",
+      "components": {
+        "R": {"steps": [{"type": "id", "id": "a1f03c27"}]},
+        "G": {"steps": [{"type": "id", "id": "5e9b21d4"}]},
+        "B": {"steps": [{"type": "id", "id": "c07d8e19"}]}
+      },
+      "color_space": "srgb"
+    }
+  ]
 }
 ```
 :::
@@ -586,7 +634,7 @@ Despite its name, the trait applies to any specimen: biological, chemical or mat
 | Tier | Optional |
 | Carried by | The node whose coordinate system declares the channels |
 
-When present, the trait MUST be carried by a node that declares channels, and MUST reference them as described in [Referencing elements and coordinates](#referencing-elements-and-coordinates).
+When present, the trait MUST be carried by a node that declares channels, and MUST reference them as described in [Referencing elements and axis elements](#referencing-elements-and-axis-elements).
 Readers that don't support the trait MAY ignore it; the pixel data keeps its meaning either way.
 
 #### Trait object
@@ -600,7 +648,7 @@ Readers that don't support the trait MAY ignore it; the pixel data keeps its mea
 
 | Field | Type | Required? | Notes |
 | - | - | - | - |
-| `"channel"` | locator or string | yes | Locator to an object of type `channel` (or its ID shorthand). |
+| `"channel_ref"` | locator | yes | Locator to an object of type `channel`. |
 | `"entities"` | array of Entity objects | no | The entities involved in producing and interpreting the signal. |
 | `"relationships"` | array of Relationship objects | no | Relations between entities of this entry. |
 | `"signal_type"` | string | no | How the specimen produces the signal. See [Signal types](#signal-types). |
@@ -722,7 +770,7 @@ The values of `role`, `relation`, `signal_type` and `labeling` are extension poi
   "type": "biochemical_metadata",
   "channel_info": [
     {
-      "channel": "e5ffac50",
+      "channel_ref": {"steps": [{"type": "id", "id": "e5ffac50"}]},
       "signal_type": "fluorescence",
       "labeling": ["dye"],
       "entities": [
@@ -744,7 +792,7 @@ The values of `role`, `relation`, `signal_type` and `labeling` are extension poi
 
 ```json
 {
-  "channel": "01bd1e89",
+  "channel_ref": {"steps": [{"type": "id", "id": "01bd1e89"}]},
   "signal_type": "fluorescence",
   "labeling": ["genetically-encoded"],
   "entities": [
@@ -763,7 +811,7 @@ The values of `role`, `relation`, `signal_type` and `labeling` are extension poi
 
 ```json
 {
-  "channel": "a3c71e09",
+  "channel_ref": {"steps": [{"type": "id", "id": "a3c71e09"}]},
   "signal_type": "fluorescence",
   "labeling": ["affinity-reagent"],
   "entities": [
@@ -782,7 +830,7 @@ The values of `role`, `relation`, `signal_type` and `labeling` are extension poi
 
 ```json
 {
-  "channel": "4c2e9b71",
+  "channel_ref": {"steps": [{"type": "id", "id": "4c2e9b71"}]},
   "signal_type": "fluorescence",
   "labeling": ["dye"],
   "entities": [
@@ -824,9 +872,9 @@ The built-in relations do not cover energy transfer, so the example uses a custo
 ```jsonc
 {
 //...
-    "coordinates": [
+    "axis_elements": [
       {
-        "type": "coordinates",
+        "type": "axis_elements",
         "id": "b167dcde",
         "referenced_axes": ["c"],
         "elements": [
@@ -845,7 +893,7 @@ The built-in relations do not cover energy transfer, so the example uses a custo
   "type": "biochemical_metadata",
   "channel_info": [
     {
-      "channel": "36e7d0ab",
+      "channel_ref": {"steps": [{"type": "id", "id": "36e7d0ab"}]},
       "signal_type": "fluorescence",
       "labeling": ["genetically-encoded"],
       "description": "Acceptor: excitation 515 nm, emission 526-545 nm",
@@ -860,7 +908,7 @@ The built-in relations do not cover energy transfer, so the example uses a custo
       ]
     },
     {
-      "channel": "d1a40c7e",
+      "channel_ref": {"steps": [{"type": "id", "id": "d1a40c7e"}]},
       "signal_type": "fluorescence",
       "labeling": ["genetically-encoded"],
       "description": "Donor: excitation 458 nm, emission 470-507 nm; decreases with MgATP2-",
@@ -879,7 +927,7 @@ The built-in relations do not cover energy transfer, so the example uses a custo
       ]
     },
     {
-      "channel": "8b52f9e3",
+      "channel_ref": {"steps": [{"type": "id", "id": "8b52f9e3"}]},
       "signal_type": "fluorescence",
       "labeling": ["genetically-encoded"],
       "description": "FRET: donor excitation 458 nm, acceptor emission 526-545 nm; increases with MgATP2-",
@@ -898,7 +946,7 @@ The built-in relations do not cover energy transfer, so the example uses a custo
       ]
     },
     {
-      "channel": "5c09be14",
+      "channel_ref": {"steps": [{"type": "id", "id": "5c09be14"}]},
       "signal_type": "fluorescence",
       "description": "Chlorophyll autofluorescence: excitation 458 nm, emission 629-700 nm",
       "entities": [
@@ -906,7 +954,7 @@ The built-in relations do not cover energy transfer, so the example uses a custo
       ]
     },
     {
-      "channel": "e2f7716d",
+      "channel_ref": {"steps": [{"type": "id", "id": "e2f7716d"}]},
       "signal_type": "light-modulation",
       "description": "Transmitted light"
     }
@@ -928,9 +976,9 @@ The FRET channel lists both fusion proteins. The donor and its partner have no r
 ```jsonc
 {
 //...
-    "coordinates": [
+    "axis_elements": [
       {
-        "type": "coordinates",
+        "type": "axis_elements",
         "id": "b167dcde",
         "referenced_axes": ["c"],
         "elements": [
@@ -947,7 +995,7 @@ The FRET channel lists both fusion proteins. The donor and its partner have no r
   "type": "biochemical_metadata",
   "channel_info": [
     {
-      "channel": "d1a40c7e",
+      "channel_ref": {"steps": [{"type": "id", "id": "d1a40c7e"}]},
       "signal_type": "fluorescence",
       "labeling": ["genetically-encoded"],
       "description": "DD: donor excitation, donor emission",
@@ -960,7 +1008,7 @@ The FRET channel lists both fusion proteins. The donor and its partner have no r
       ]
     },
     {
-      "channel": "8b52f9e3",
+      "channel_ref": {"steps": [{"type": "id", "id": "8b52f9e3"}]},
       "signal_type": "fluorescence",
       "labeling": ["genetically-encoded"],
       "description": "DA: donor excitation, acceptor emission; not corrected for spectral bleed-through",
@@ -979,7 +1027,7 @@ The FRET channel lists both fusion proteins. The donor and its partner have no r
       ]
     },
     {
-      "channel": "36e7d0ab",
+      "channel_ref": {"steps": [{"type": "id", "id": "36e7d0ab"}]},
       "signal_type": "fluorescence",
       "labeling": ["genetically-encoded"],
       "description": "AA: acceptor excitation, acceptor emission",
@@ -1003,7 +1051,7 @@ HaloTag was labeled with several dyes; this example describes the Cy5 data (`U2O
 
 ```json
 {
-  "channel": "f20b6d94",
+  "channel_ref": {"steps": [{"type": "id", "id": "f20b6d94"}]},
   "signal_type": "fluorescence",
   "labeling": ["genetically-encoded", "dye"],
   "entities": [
@@ -1030,7 +1078,7 @@ The cell type is an entity without a role, linked to the sensor with `located-in
 
 ```json
 {
-  "channel": "5c98e1f7",
+  "channel_ref": {"steps": [{"type": "id", "id": "5c98e1f7"}]},
   "signal_type": "fluorescence",
   "labeling": ["genetically-encoded"],
   "description": "GCaMP6s in SeIN128 axons, expressed with the split-Gal4 driver SS04185 (R54B01-Gal4.AD; R46E07-Gal4.DBD > 20xUAS-IVS-GCaMP6s). Recorded while Basin neurons are activated optogenetically. Fluorescence increases with intracellular calcium.",
