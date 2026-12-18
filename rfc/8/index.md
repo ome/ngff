@@ -3407,7 +3407,7 @@ Further, if the breaking changes are intolerable or there is a way to make a cha
 | 2026-10-19 | [Comment 2](rfcs:rfc8:comment2) (B. Best) | [ome/ngff#627](https://github.com/ome/ngff/pull/627) |
 | 2026-11-01 | [Comment 3](rfcs:rfc8:comment3) (C. Bevilacqua) | [ome/ngff#647](https://github.com/ome/ngff/pull/647) |
 | 2026-11-17 | Revised in response to the first round of comments ([v2](rfcs:rfc8:version2)) | [ome/ngff#667](https://github.com/ome/ngff/pull/667) |
-| 2026-12-18 | Revised after v2, including the snake_case naming rules of RFC-15 ([v3](rfcs:rfc8:version3), see [Changes from v2 to v3](#changes-from-v2-to-v3)) | TBD |
+| 2026-12-18 | Revised after v2, including the snake_case naming rules of RFC-15 ([v3](rfcs:rfc8:version3), see [Changes from v2 to v3](#changes-from-v2-to-v3)) | [ome/ngff#711](https://github.com/ome/ngff/pull/711) |
 
 ### Changes from v0 to v1
 
