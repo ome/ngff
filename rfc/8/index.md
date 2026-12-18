@@ -56,7 +56,7 @@ date: "2026-12-18"
 ---
 
 # RFC-8: Collections and Extensibility
-(rfcs:rfc8:version3)=
+(rfcs:rfc8)=
 
 ```{toctree}
 :hidden:
