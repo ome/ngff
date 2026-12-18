@@ -346,7 +346,7 @@ A type defined by the OME-Zarr specification and identified by a keyword, e.g. <
 <dt>Custom type</dt>
 <dd>
 
-A type defined by an extension and identified by a name built from the extension's ID and a local name, e.g. <code>https://example.org/my-ngff-extension#non_linear_transform</code>. See <a href="#rfcs-rfc8-extension-identifiers">how custom types are named</a>.
+A type defined by an extension and identified by a name built from the extension's ID and a local name, e.g. <code>https://example.org/my-ngff-extension#non_linear_transform</code>. See <a href="#rfcs-rfc8-custom-type-names">how custom types are named</a>.
 
 </dd>
 <dt>Type tier</dt>
@@ -1951,7 +1951,7 @@ Non-random IDs will be possible through various schemes, offering a choice of th
 - `urn:oid:` scheme for [Object Identifiers](https://oid-base.com/) (e.g. `urn:oid:2.999.123`);
 - etc.
 
-Conceptually, this soluton is akin to using the [IANA registry of URI schemes](https://www.iana.org/assignments/uri-schemes) as the root node of a distributed registry.
+Conceptually, this solution is akin to using the [IANA registry of URI schemes](https://www.iana.org/assignments/uri-schemes) as the root node of a distributed registry.
 
 This recommendation to use URIs provides the following guarantees:
 
@@ -1962,7 +1962,7 @@ This recommendation to use URIs provides the following guarantees:
 We believe this is an acceptable compromise between (a) the need for global uniqueness of extension IDs and (b) the need for a simple, friction-less system.
 
 > The absence of guaranteed protection against “ill-intentioned actors” is regrettable, but it’s unclear whether any other ID scheme could in fact provide protection against such actors.
-> Even a mandatory central registry that would have sole authority to allocate IDs would not do, because there would be nothing preventing an ill-intentioned actor from deliberately re-using the registry-allocated ID of a pre-existing extension.
+> Even a mandatory central registry that would have sole authority to allocate IDs would not do, because there would be nothing preventing an ill-intentioned actor from deliberately reusing the registry-allocated ID of a pre-existing extension.
 
 An additional benefit of using URIs for extension IDs is that it opens the possibility, should that be desired, to distinguish extensions by their URI namespace.
 

@@ -2437,7 +2437,7 @@ The core of this RFC only defines the `relative` path format, which introduces t
 Implementations SHOULD validate that resolved paths remain within an expected root directory or storage namespace, and MUST NOT follow paths that escape a defined sandbox without explicit user consent.
 
 **Resource exhaustion.** Cyclic or very deeply nested paths may cause implementations to issue an unbounded number of requests.
-Implementations MUST detect cycles as described in [Path resolution](#rfcs:rfc8:path-interface-resolution) and MAY limit the depth to which they resolve nested paths.
+Implementations MUST detect cycles as described in [Path resolution](#rfcs:rfc8:v2:path-interface-resolution) and MAY limit the depth to which they resolve nested paths.
 
 <!--
 What impact will this proposal have on security? Does the proposal require a

@@ -146,7 +146,7 @@ For example, <code>collection</code> and <code>multiscale</code> are types of <c
 <dd>
 
 A JSON document that holds OME-Zarr metadata under its <code>ome</code> key: either the <code>zarr.json</code> of a Zarr group or a standalone <code>.json</code> file.
-See <a href="#rfcs-rfc8-metadata-storage">Metadata storage</a>.
+See <a href="#rfcs-rfc8-v3-metadata-storage">Metadata storage</a>.
 
 </dd>
 <dt>OME-Zarr envelope</dt>
@@ -154,7 +154,7 @@ See <a href="#rfcs-rfc8-metadata-storage">Metadata storage</a>.
 
 The object stored under the <code>ome</code> key of a metadata document.
 It holds the document-level fields <code>version</code>, <code>extension_manifest</code> and <code>traits</code>, and one node in its <code>content</code> field.
-See <a href="#rfcs-rfc8-ome-zarr-envelope">OME-Zarr envelope</a>.
+See <a href="#rfcs-rfc8-v3-ome-zarr-envelope">OME-Zarr envelope</a>.
 
 </dd>
 <dt>Content node</dt>
@@ -168,7 +168,7 @@ It is always a node definition.
 <dd>
 
 The one place where a referenceable object, such as a node or a coordinate system, is defined with its <code>type</code>, <code>id</code> and other fields.
-See <a href="#rfcs-rfc8-declaration-interface"><code>Declaration</code> interface</a>.
+See <a href="#rfcs-rfc8-v3-declaration-interface"><code>Declaration</code> interface</a>.
 
 </dd>
 <dt>ID</dt>
@@ -176,14 +176,14 @@ See <a href="#rfcs-rfc8-declaration-interface"><code>Declaration</code> interfac
 
 The value of the <code>id</code> field of a declaration.
 It identifies the object within its metadata document and is meant to stay stable when the object is renamed or moved.
-See <a href="#rfcs-rfc8-ids">IDs</a>.
+See <a href="#rfcs-rfc8-v3-ids">IDs</a>.
 
 </dd>
 <dt>Node</dt>
 <dd>
 
 An object that represents an image, a group of images or other data, and that can be nested in a collection or located from another document.
-This RFC defines two node types: <code>collection</code> and <code>multiscale</code>. See <a href="#rfcs-rfc8-abstract-structure-node"><code>Node</code> interface</a>.
+This RFC defines two node types: <code>collection</code> and <code>multiscale</code>. See <a href="#rfcs-rfc8-v3-abstract-structure-node"><code>Node</code> interface</a>.
 
 </dd>
 <dt>Collection</dt>
@@ -191,14 +191,14 @@ This RFC defines two node types: <code>collection</code> and <code>multiscale</c
 
 A node of type <code>collection</code>. It groups other nodes in its <code>nodes</code> field.
 Collections can be nested.
-See <a href="#rfcs-rfc8-collection-node"><code>collection</code> Node type</a>.
+See <a href="#rfcs-rfc8-v3-collection-node"><code>collection</code> Node type</a>.
 
 </dd>
 <dt>Multiscale</dt>
 <dd>
 
 A node of type <code>multiscale</code>. It represents a multiscale image and stores its resolution levels as multiscale array objects in its <code>data</code> field.
-See <a href="#rfcs-rfc8-multiscale-node"><code>multiscale</code> Node type</a>.
+See <a href="#rfcs-rfc8-v3-multiscale-node"><code>multiscale</code> Node type</a>.
 
 </dd>
 <dt>Multiscale array object</dt>
@@ -206,14 +206,14 @@ See <a href="#rfcs-rfc8-multiscale-node"><code>multiscale</code> Node type</a>.
 
 One resolution level of a multiscale, stored in its <code>data</code> field.
 It locates a Zarr array and is not a node.
-See <a href="#rfcs-rfc8-array-node">Multiscale Array (resolution level)</a>.
+See <a href="#rfcs-rfc8-v3-array-node">Multiscale Array (resolution level)</a>.
 
 </dd>
 <dt>Node definition</dt>
 <dd>
 
 A node that stores the node itself, i.e. the fields of the <code>Node</code> interface and the body fields of its node type.
-See <a href="#rfcs-rfc8-node-references">Node definitions and node references</a>.
+See <a href="#rfcs-rfc8-v3-node-references">Node definitions and node references</a>.
 
 </dd>
 <dt>Node reference</dt>
@@ -221,7 +221,7 @@ See <a href="#rfcs-rfc8-node-references">Node definitions and node references</a
 
 A node that points to a node defined elsewhere, using a locator in its <code>ref</code> field.
 It has none of the body fields of its node type.
-See <a href="#rfcs-rfc8-node-references">Node definitions and node references</a>.
+See <a href="#rfcs-rfc8-v3-node-references">Node definitions and node references</a>.
 
 </dd>
 <dt>Locator</dt>
@@ -230,13 +230,13 @@ See <a href="#rfcs-rfc8-node-references">Node definitions and node references</a
 An object whose <code>steps</code> field holds an ordered list of locator steps.
 It locates a declaration, e.g. a node or a coordinate system, in the same or another metadata document, or a Zarr array.
 A field whose value is a locator is called a locator field.
-See <a href="#rfcs-rfc8-locator-interface"><code>Locator</code> interface</a>.
+See <a href="#rfcs-rfc8-v3-locator-interface"><code>Locator</code> interface</a>.
 
 </dd>
 <dt>Locator step</dt>
 <dd>
 
-One element of a locator's <code>steps</code>. Each step resolves relative to the result of the previous one, e.g. a <code>zarr</code> step opens a Zarr node and an <code>id</code> step selects a declaration by its ID. See <a href="#rfcs-rfc8-locator-step-interface"><code>Locator Step</code> interface</a>.
+One element of a locator's <code>steps</code>. Each step resolves relative to the result of the previous one, e.g. a <code>zarr</code> step opens a Zarr node and an <code>id</code> step selects a declaration by its ID. See <a href="#rfcs-rfc8-v3-locator-step-interface"><code>Locator Step</code> interface</a>.
 
 </dd>
 <dt>Trait</dt>
@@ -245,14 +245,14 @@ One element of a locator's <code>steps</code>. Each step resolves relative to th
 A typed object in the <code>traits</code> field of a node or of the OME-Zarr envelope.
 The node type defines the structure of a node; traits define its function, e.g. that a collection is a plate or a scene.
 A node can carry any number of traits.
-See <a href="#rfcs-rfc8-abstract-structure-traits"><code>Trait</code> interface</a>.
+See <a href="#rfcs-rfc8-v3-abstract-structure-traits"><code>Trait</code> interface</a>.
 
 </dd>
 <dt>Coordinate system</dt>
 <dd>
 
 A declaration of type <code>coordinate_system</code> that names a set of axes, as defined in RFC-5.
-See <a href="#rfcs-rfc8-coordinate-system"><code>coordinate_system</code> Declaration type</a>.
+See <a href="#rfcs-rfc8-v3-coordinate-system"><code>coordinate_system</code> Declaration type</a>.
 
 </dd>
 <dt>Scene</dt>
@@ -261,13 +261,13 @@ See <a href="#rfcs-rfc8-coordinate-system"><code>coordinate_system</code> Declar
 The built-in <code>scene</code> trait.
 It holds coordinate systems and transformations, e.g. those that relate the nodes of a collection to each other.
 It can be used on a collection or in the OME-Zarr envelope.
-See <a href="#rfcs-rfc8-scene-trait"><code>scene</code> Trait type</a>.
+See <a href="#rfcs-rfc8-v3-scene-trait"><code>scene</code> Trait type</a>.
 
 </dd>
 <dt>Extension</dt>
 <dd>
 
-A set of custom types defined outside this specification and identified by a unique ID, preferably a URI. See <a href="#rfcs-rfc8-extensions">Extensions</a>.
+A set of custom types defined outside this specification and identified by a unique ID, preferably a URI. See <a href="#rfcs-rfc8-v3-extensions">Extensions</a>.
 
 </dd>
 <dt>Extension point</dt>
@@ -275,26 +275,26 @@ A set of custom types defined outside this specification and identified by a uni
 
 A <code>type</code> field whose allowed values extensions can extend with custom types, e.g. the <code>type</code> of a node or a trait.
 Readers that do not know a custom type still know the fields that the interface of the object defines.
-See <a href="#rfcs-rfc8-extension-points">Extension points</a>.
+See <a href="#rfcs-rfc8-v3-extension-points">Extension points</a>.
 
 </dd>
 <dt>Extension manifest</dt>
 <dd>
 
 The list of extensions used in a metadata document, stored in the <code>extension_manifest</code> field of the OME-Zarr envelope.
-See <a href="#rfcs-rfc8-extension-manifest">Extension manifest</a>.
+See <a href="#rfcs-rfc8-v3-extension-manifest">Extension manifest</a>.
 
 </dd>
 <dt>Built-in type</dt>
 <dd>
 
-A type defined by the OME-Zarr specification and identified by a keyword, e.g. <code>multiscale</code>. See <a href="#rfcs-rfc8-type-tiers">Type tiers</a>.
+A type defined by the OME-Zarr specification and identified by a keyword, e.g. <code>multiscale</code>. See <a href="#rfcs-rfc8-v3-type-tiers">Type tiers</a>.
 
 </dd>
 <dt>Custom type</dt>
 <dd>
 
-A type defined by an extension and identified by a name built from the extension's ID and a local name, e.g. <code>https://example.org/my-ngff-extension#non_linear_transform</code>. See <a href="#rfcs-rfc8-extension-identifiers">how custom types are named</a>.
+A type defined by an extension and identified by a name built from the extension's ID and a local name, e.g. <code>https://example.org/my-ngff-extension#non_linear_transform</code>. See <a href="#rfcs-rfc8-v3-custom-type-names">how custom types are named</a>.
 
 </dd>
 <dt>Type tier</dt>
@@ -302,7 +302,7 @@ A type defined by an extension and identified by a name built from the extension
 
 How strongly implementations are expected to support a built-in type: core types are required, recommended types are recommended and optional types are optional.
 Custom types start as optional.
-See <a href="#rfcs-rfc8-type-tiers">Type tiers</a>.
+See <a href="#rfcs-rfc8-v3-type-tiers">Type tiers</a>.
 
 </dd>
 </dl>
@@ -1899,7 +1899,7 @@ Non-random IDs will be possible through various schemes, offering a choice of th
 - `urn:oid:` scheme for [Object Identifiers](https://oid-base.com/) (e.g. `urn:oid:2.999.123`);
 - etc.
 
-Conceptually, this soluton is akin to using the [IANA registry of URI schemes](https://www.iana.org/assignments/uri-schemes) as the root node of a distributed registry.
+Conceptually, this solution is akin to using the [IANA registry of URI schemes](https://www.iana.org/assignments/uri-schemes) as the root node of a distributed registry.
 
 This recommendation to use URIs provides the following guarantees:
 
@@ -1910,7 +1910,7 @@ This recommendation to use URIs provides the following guarantees:
 We believe this is an acceptable compromise between (a) the need for global uniqueness of extension IDs and (b) the need for a simple, friction-less system.
 
 > The absence of guaranteed protection against “ill-intentioned actors” is regrettable, but it’s unclear whether any other ID scheme could in fact provide protection against such actors.
-> Even a mandatory central registry that would have sole authority to allocate IDs would not do, because there would be nothing preventing an ill-intentioned actor from deliberately re-using the registry-allocated ID of a pre-existing extension.
+> Even a mandatory central registry that would have sole authority to allocate IDs would not do, because there would be nothing preventing an ill-intentioned actor from deliberately reusing the registry-allocated ID of a pre-existing extension.
 
 An additional benefit of using URIs for extension IDs is that it opens the possibility, should that be desired, to distinguish extensions by their URI namespace.
 
