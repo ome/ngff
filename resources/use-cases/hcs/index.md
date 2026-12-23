@@ -34,3 +34,5 @@ document.getElementById("topic-example").addEventListener("toggle", function () 
 - The [Fractal analytics framework](https://fractal-analytics-platform.github.io/) for large scale processing with OME-Zarr has multiple [workflows to analyse HCS data](https://fractal-analytics-platform.github.io/fractal_tasks/) ([preprint](https://www.biorxiv.org/content/10.64898/2026.03.05.709921v1.full)).
 
 - Massei, R., Busch, W., Serrano-Solano, B. et al. [High-content screening (HCS) workflows for FAIR image data management with OMERO](https://doi.org/10.1038/s41598-025-00720-0). Sci Rep 15, 16236 (2025). https://doi.org/10.1038/s41598-025-00720-0
+
+- [Optical Pooled Screening](#topic-ops) uses HCS plates for pooled genetic screens imaged with in situ sequencing.
